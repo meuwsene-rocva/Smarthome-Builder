@@ -208,17 +208,20 @@
       }).join('');
 
       SHCore.showDebriefModal({
-        kicker: 'Smarthome Builder · Voortgangsbewijs',
+        kicker: 'MBO College Westpoort · Smarthome Builder',
         title: `Certificaat: ${SHCore.getRankTitle()}`,
         bodyHtml: `
-          <div style="padding:0.85rem;background:var(--bg-surface);border:1px solid var(--line-strong);border-radius:10px;margin-bottom:0.8rem;">
-            <div style="font-size:0.82rem;color:var(--ink-muted);">Student</div>
-            <div style="font-size:1.15rem;font-weight:700;color:var(--ink-primary);margin-bottom:0.5rem;">${student.replace(/[<>&]/g, '')}</div>
-            <div style="display:flex;gap:1.5rem;font-family:var(--font-mono);font-size:0.82rem;">
-              <span>Missies: <strong>${done}/20</strong></span>
-              <span>Sterren: <strong>${stars}/15</strong></span>
-              <span>Datum: ${dateStr}</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.9rem;background:var(--bg-surface);border:1px solid var(--line-strong);border-radius:10px;margin-bottom:0.8rem;">
+            <div>
+              <div style="font-size:0.78rem;color:var(--ink-muted);text-transform:uppercase;font-family:var(--font-mono);">Student · MBO College Westpoort</div>
+              <div style="font-size:1.15rem;font-weight:700;color:var(--ink-primary);margin:0.2rem 0 0.45rem;">${student.replace(/[<>&]/g, '')}</div>
+              <div style="display:flex;gap:1.25rem;flex-wrap:wrap;font-family:var(--font-mono);font-size:0.8rem;">
+                <span>Missies: <strong>${done}/20</strong></span>
+                <span>Sterren: <strong>${stars}/15</strong></span>
+                <span>Datum: ${dateStr}</span>
+              </div>
             </div>
+            <img src="./assets/mbo-college-westpoort.png" alt="MBO College Westpoort" style="width:62px;height:62px;border-radius:8px;flex-shrink:0;" />
           </div>
           <div>${rowsHtml}</div>
         `,

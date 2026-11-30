@@ -1,6 +1,6 @@
-# Smarthome Builder — Interactieve Domotica Games voor Studenten
+# <img src="./assets/mbo-college-westpoort.png" width="38" align="absmiddle" alt="MBO College Westpoort" /> Smarthome Builder — MBO College Westpoort
 
-**Smarthome Builder** is een reeks van **5 opbouwende interactieve HTML5-games (20 praktijkmissies)** waarmee studenten stap voor stap ontdekken hoe smarthome-systemen werken — én waarom een groeiend smarthome in de praktijk zo verrassend complex wordt.
+**Smarthome Builder** is een reeks van **5 opbouwende interactieve HTML5-games (20 praktijkmissies)** voor studenten van **MBO College Westpoort**, waarmee zij stap voor stap ontdekken hoe smarthome-systemen werken — én waarom een groeiend smarthome in de praktijk zo verrassend complex wordt.
 
 Eén slimme lamp schakelen met een app is eenvoudig. Maar zodra tientallen sensoren, gewapend beton, batterijbeperkingen, booleaanse logica, tegenstrijdige regels, cloud-storingen én een 3×25A hoofdzekering samenkomen, begint het echte engineeringswerk.
 

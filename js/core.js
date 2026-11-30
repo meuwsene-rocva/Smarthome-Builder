@@ -317,16 +317,10 @@
       <header class="topbar">
         <div class="topbar-inner">
           <a href="${prefix}index.html" class="brand-link" id="brand-home-link">
-            <span class="brand-mark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 10.5L12 3l9 7.5"/>
-                <path d="M5 9.5V20h14V9.5"/>
-                <circle cx="12" cy="14" r="2.5"/>
-              </svg>
-            </span>
+            <img src="${prefix}assets/mbo-college-westpoort.png" alt="MBO College Westpoort" class="brand-logo-img" />
             <span>
               Smarthome Builder
-              <span class="brand-sub">Interactief Domotica Lab</span>
+              <span class="brand-sub">MBO College Westpoort · Domotica Lab</span>
             </span>
           </a>
 

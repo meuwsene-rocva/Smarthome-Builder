@@ -27,10 +27,10 @@
   --line-strong: #C8C1B2;
   --line-dark: #313D4B;
 
-  /* Hardware Signal Palette (Zero purple/violet) */
-  --accent-orange: #E05A1B;
-  --accent-orange-hover: #C44B12;
-  --accent-orange-soft: #FDECE3;
+  /* Hardware Signal & MBO College Westpoort Brand Palette */
+  --accent-orange: #E50124;
+  --accent-orange-hover: #C2001E;
+  --accent-orange-soft: #FFEBEF;
 
   --signal-amber: #D97706;
   --signal-amber-soft: #FEF3C7;
@@ -47,14 +47,14 @@
   --signal-blue-bright: #3B82F6;
   --signal-blue-soft: #DBEAFE;
 
-  --signal-red: #C81E1E;
+  --signal-red: #B91C1C;
   --signal-red-bright: #EF4444;
   --signal-red-soft: #FEE2E2;
 
   /* Tactile Depth & Keycaps */
   --shadow-module: 0 1px 2px rgba(21, 28, 36, 0.05), 0 6px 18px rgba(21, 28, 36, 0.06);
   --shadow-raised: 0 2px 0 #C8C1B2, 0 4px 10px rgba(21, 28, 36, 0.08);
-  --shadow-orange: 0 2px 0 #9E3B0C, 0 4px 12px rgba(224, 90, 27, 0.24);
+  --shadow-orange: 0 2px 0 #940017, 0 4px 12px rgba(229, 1, 36, 0.24);
   --shadow-well: inset 0 2px 5px rgba(21, 28, 36, 0.07);
   --shadow-chassis: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 6px 20px rgba(21, 28, 36, 0.14);
 
@@ -155,28 +155,14 @@ code, .mono {
   letter-spacing: -0.02em;
 }
 
-.brand-mark {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: var(--bg-chassis);
-  color: var(--ink-on-dark);
-  display: grid;
-  place-items: center;
-  box-shadow: 0 2px 0 #0B0F13;
-  position: relative;
-}
-
-.brand-mark::after {
-  content: '';
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--signal-green-bright);
-  box-shadow: 0 0 6px var(--signal-green-bright);
+.brand-logo-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+  box-shadow: 0 2px 6px rgba(229, 1, 36, 0.25);
+  flex-shrink: 0;
 }
 
 .brand-sub {
