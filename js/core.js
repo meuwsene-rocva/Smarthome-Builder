@@ -134,22 +134,39 @@
     return audioCtx;
   }
 
+  let lastClickSoundAt = 0;
+
+  function scheduleTone(ctx, type, startTime, duration, setupFn) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    setupFn(osc, gain);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        gain.disconnect();
+      } catch (_) { /* ignore */ }
+    };
+    osc.start(startTime);
+    osc.stop(startTime + duration);
+  }
+
   const SHAudio = {
     click() {
+      const perfNow = performance.now();
+      if (perfNow - lastClickSoundAt < 25) return;
+      lastClickSoundAt = perfNow;
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(950, now);
-      osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
-      gain.gain.setValueAtTime(0.12, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.045);
+      scheduleTone(ctx, 'triangle', now, 0.045, (osc, gain) => {
+        osc.frequency.setValueAtTime(950, now);
+        osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      });
     },
 
     connect() {
@@ -157,16 +174,12 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       [520, 780].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.055);
-        gain.gain.setValueAtTime(0.1, now + idx * 0.055);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.09);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.055);
-        osc.stop(now + idx * 0.055 + 0.1);
+        const t = now + idx * 0.055;
+        scheduleTone(ctx, 'sine', t, 0.1, (osc, gain) => {
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.1, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        });
       });
     },
 
@@ -175,17 +188,12 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
         const t = now + idx * 0.075;
-        osc.frequency.setValueAtTime(freq, t);
-        gain.gain.setValueAtTime(0.13, t);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.3);
+        scheduleTone(ctx, 'triangle', t, 0.3, (osc, gain) => {
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.13, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        });
       });
     },
 
@@ -193,34 +201,24 @@
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(190, now);
-      osc.frequency.linearRampToValueAtTime(135, now + 0.22);
-      gain.gain.setValueAtTime(0.1, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.26);
+      scheduleTone(ctx, 'sawtooth', now, 0.26, (osc, gain) => {
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      });
     },
 
     trip() {
       const ctx = getAudioCtx();
       if (!ctx) return;
       const now = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(320, now);
-      osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
-      gain.gain.setValueAtTime(0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(now);
-      osc.stop(now + 0.42);
+      scheduleTone(ctx, 'square', now, 0.42, (osc, gain) => {
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      });
     }
   };
 
@@ -361,7 +359,7 @@
     setTimeout(() => { if (layer.parentNode) layer.remove(); }, 1900);
   }
 
-  /* Auto-hoogte voor iframe-embeds (Canvas, CumLaude, Itslearning, eigen site) */
+  /* Auto-hoogte voor iframe-embeds (gebruikt echte body-hoogte zodat inkrimpen ook werkt) */
   function initEmbedResize() {
     let inFrame = false;
     try { inFrame = window.self !== window.top; } catch (_) { inFrame = true; }
@@ -370,8 +368,8 @@
     let queued = false;
     const post = () => {
       queued = false;
-      const h = Math.ceil(document.documentElement.scrollHeight);
-      if (Math.abs(h - lastH) < 4) return;
+      const h = Math.ceil(document.body.getBoundingClientRect().height + 8);
+      if (h < 120 || Math.abs(h - lastH) < 4) return;
       lastH = h;
       try {
         window.parent.postMessage({ type: 'sh-resize', height: h, page: window.location.pathname.split('/').pop() || 'index.html' }, '*');
@@ -387,7 +385,76 @@
     }
     window.addEventListener('load', queue);
     window.addEventListener('resize', queue);
-    setTimeout(queue, 300);
+    setTimeout(queue, 250);
+  }
+
+  /* Bepaal startmissie: eerst URL (?missie=1..4 of ?level=1..4), anders eerste onvoltooide missie */
+  function getInitialLevelIndex(gameId, totalLevels) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const raw = params.get('missie') || params.get('level') || params.get('opdracht');
+      if (raw !== null && raw !== '') {
+        const parsed = parseInt(raw, 10);
+        if (!Number.isNaN(parsed)) {
+          return Math.max(0, Math.min(totalLevels - 1, parsed >= 1 ? parsed - 1 : 0));
+        }
+      }
+    } catch (_) { /* ignore */ }
+    const gs = loadState().games[gameId];
+    if (gs && Array.isArray(gs.completedLevels)) {
+      for (let i = 0; i < totalLevels; i++) {
+        if (!gs.completedLevels.includes(i)) return i;
+      }
+    }
+    return 0;
+  }
+
+  /* Universele toetsenbord-sneltoetsen voor alle 5 games (1-4 = missie, H = hint, Ctrl+Enter = testen) */
+  function bindKeyboardShortcuts(handlers) {
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('sh-global-modal');
+      if (modal && modal.classList.contains('open')) return;
+
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && handlers.onPrimary) {
+        e.preventDefault();
+        handlers.onPrimary();
+        return;
+      }
+
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+
+      if (e.key >= '1' && e.key <= '4' && handlers.onLevel) {
+        const idx = Number(e.key) - 1;
+        handlers.onLevel(idx);
+      } else if ((e.key === 'h' || e.key === 'H') && handlers.onHint) {
+        e.preventDefault();
+        handlers.onHint();
+      }
+    });
+  }
+
+  /* Toegankelijke feedback-weergave die automatisch zichtbaar in beeld scrollt binnen iframes */
+  function notifyFeedback(el, type, html) {
+    if (!el) return;
+    if (!el.hasAttribute('role')) {
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+    }
+    if (!html) {
+      el.className = 'feedback-banner';
+      el.innerHTML = '';
+      return;
+    }
+    el.className = `feedback-banner visible ${type}`;
+    el.innerHTML = html;
+    requestAnimationFrame(() => {
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom > window.innerHeight || rect.top < 0) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    });
   }
 
   function setStudentName(name) {
@@ -451,7 +518,7 @@
       <header class="topbar">
         <div class="topbar-inner">
           <a href="${prefix}index.html${querySuffix}" class="brand-link" id="brand-home-link">
-            <img src="${prefix}assets/mbo-college-westpoort.png" alt="MBO College Westpoort" class="brand-logo-img" />
+            <img src="${prefix}assets/mbo-college-westpoort.png" alt="MBO College Westpoort" width="38" height="38" decoding="async" class="brand-logo-img" />
             <span>
               Smarthome Builder
               <span class="brand-sub">MBO College Westpoort · Domotica Lab</span>
@@ -511,6 +578,15 @@
     }
   }
 
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === STORAGE_KEY) {
+      state = loadState();
+      updateTopbarStats();
+      const soundBtn = document.getElementById('btn-sound-toggle');
+      if (soundBtn) soundBtn.textContent = state.soundMuted ? '🔇' : '🔊';
+    }
+  });
+
   function updateTopbarStats() {
     const xpEl = document.getElementById('topbar-xp-val');
     const starsEl = document.getElementById('topbar-stars-val');
@@ -518,6 +594,18 @@
     if (xpEl) xpEl.textContent = `${getTotalXp()} XP`;
     if (starsEl) starsEl.textContent = `${getTotalStars()}/15`;
     if (levelsEl) levelsEl.textContent = `${getTotalCompletedLevels()}/${getMaxLevels()}`;
+  }
+
+  let lastFocusedEl = null;
+
+  function closeModal(backdrop) {
+    if (!backdrop) return;
+    backdrop.classList.remove('open');
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      const target = lastFocusedEl;
+      lastFocusedEl = null;
+      setTimeout(() => target.focus(), 20);
+    }
   }
 
   function ensureModalHost() {
@@ -530,11 +618,11 @@
       backdrop.setAttribute('aria-modal', 'true');
       document.body.appendChild(backdrop);
       backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.classList.remove('open');
+        if (e.target === backdrop) closeModal(backdrop);
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && backdrop.classList.contains('open')) {
-          backdrop.classList.remove('open');
+          closeModal(backdrop);
         }
       });
     }
@@ -542,6 +630,7 @@
   }
 
   function showDebriefModal(opts) {
+    lastFocusedEl = document.activeElement;
     const backdrop = ensureModalHost();
     backdrop.innerHTML = `
       <div class="modal-card">
@@ -559,7 +648,7 @@
 
     document.getElementById('modal-btn-close').addEventListener('click', () => {
       SHAudio.click();
-      backdrop.classList.remove('open');
+      closeModal(backdrop);
     });
 
     const nextBtn = document.getElementById('modal-btn-next');
@@ -567,6 +656,7 @@
       nextBtn.addEventListener('click', () => {
         SHAudio.click();
         backdrop.classList.remove('open');
+        lastFocusedEl = null;
         opts.onNext();
       });
       setTimeout(() => nextBtn.focus(), 40);
@@ -575,6 +665,7 @@
 
   function showTheoryModal(title, items) {
     SHAudio.click();
+    lastFocusedEl = document.activeElement;
     const backdrop = ensureModalHost();
     const listHtml = items.map((item) => `
       <div class="theory-item">
@@ -597,7 +688,7 @@
     const okBtn = document.getElementById('modal-theory-ok');
     okBtn.addEventListener('click', () => {
       SHAudio.click();
-      backdrop.classList.remove('open');
+      closeModal(backdrop);
     });
     setTimeout(() => okBtn.focus(), 40);
   }
@@ -616,6 +707,9 @@
     getTotalCompletedLevels,
     getMaxLevels,
     getRankTitle,
+    getInitialLevelIndex,
+    bindKeyboardShortcuts,
+    notifyFeedback,
     renderTopbar,
     showDebriefModal,
     showTheoryModal,

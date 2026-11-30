@@ -595,15 +595,11 @@
     });
   }
 
+  let finalizeTimer = null;
+  let fastModeG3 = false;
+
   function setFeedback(type, html) {
-    const fb = document.getElementById('g3-feedback');
-    if (!html) {
-      fb.className = 'feedback-banner';
-      fb.innerHTML = '';
-      return;
-    }
-    fb.className = `feedback-banner visible ${type}`;
-    fb.innerHTML = html;
+    SHCore.notifyFeedback(document.getElementById('g3-feedback'), type, html);
   }
 
   function runTests() {
@@ -622,6 +618,7 @@
     testBtn.disabled = true;
 
     let sIdx = 0;
+    const stepDelay = fastModeG3 ? 310 : 720;
     const step = () => {
       viewIdx = sIdx;
       lastResults[sIdx] = allEvaluated[sIdx];
@@ -633,18 +630,19 @@
       if (sIdx >= ch.scenarios.length) {
         clearInterval(stepTimer);
         stepTimer = null;
-        setTimeout(() => {
+        finalizeTimer = setTimeout(() => {
+          finalizeTimer = null;
           isTesting = false;
           testBtn.disabled = false;
           const firstFail = allEvaluated.findIndex((r) => !r.ok);
           if (firstFail >= 0) viewIdx = firstFail;
           renderFlowAndScenarios();
           finalizeTests(ch, allEvaluated);
-        }, 650);
+        }, fastModeG3 ? 280 : 600);
       }
     };
+    stepTimer = setInterval(step, stepDelay);
     step();
-    stepTimer = setInterval(step, 750);
   }
 
   function finalizeTests(ch, results) {
@@ -664,6 +662,7 @@
     renderTabs();
 
     const isLast = currentIdx >= CHALLENGES.length - 1;
+    const qs = window.location.search.includes('embed=1') ? '?embed=1' : '';
     SHCore.showDebriefModal({
       kicker: `Uitdaging ${currentIdx + 1} Voltooid`,
       title: 'Automatisering 5/5 Goedgekeurd!',
@@ -672,7 +671,7 @@
       nextLabel: isLast ? 'Door naar Game 04: Bug Jager →' : `Volgende Uitdaging (Regel ${currentIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
-          window.location.href = './debugger.html';
+          window.location.href = `./debugger.html${qs}`;
         } else {
           currentIdx++;
           hintUsedThisLevel = false;
@@ -685,6 +684,7 @@
   function loadChallenge() {
     const ch = CHALLENGES[currentIdx];
     if (stepTimer) { clearInterval(stepTimer); stepTimer = null; }
+    if (finalizeTimer) { clearTimeout(finalizeTimer); finalizeTimer = null; }
     document.getElementById('btn-test-g3').disabled = false;
     ruleCfg = cloneDefaults(ch.defaults);
     lastResults = null;
@@ -701,6 +701,16 @@
     renderFlowAndScenarios();
   }
 
+  const speedBtnG3 = document.getElementById('btn-speed-g3');
+  if (speedBtnG3) {
+    speedBtnG3.addEventListener('click', () => {
+      SHCore.SHAudio.click();
+      fastModeG3 = !fastModeG3;
+      speedBtnG3.textContent = fastModeG3 ? '⏩ 2×' : '⏩ 1×';
+      speedBtnG3.classList.toggle('active', fastModeG3);
+    });
+  }
+
   document.getElementById('btn-test-g3').addEventListener('click', runTests);
 
   document.getElementById('btn-reset-g3').addEventListener('click', () => {
@@ -708,11 +718,13 @@
     loadChallenge();
   });
 
-  document.getElementById('btn-hint-g3').addEventListener('click', () => {
+  function triggerHintG3() {
     SHCore.SHAudio.click();
     hintUsedThisLevel = true;
     setFeedback('warn', `<strong>💡 Logica-tip:</strong> ${CHALLENGES[currentIdx].hint}`);
-  });
+  }
+
+  document.getElementById('btn-hint-g3').addEventListener('click', triggerHintG3);
 
   document.getElementById('btn-theory-g3').addEventListener('click', () => {
     SHCore.showTheoryModal('Triggers, Booleaanse Poorten & Hysterese', [
@@ -733,6 +745,20 @@
         desc: 'Voorkomt dat een systeem rond de grenswaarde (bijv. 20,0 °C of 35.000 lux) continu aan-uit-aan-uit klappert door een wachttijd of een aparte inschakel- en uitschakelgrens te hanteren.'
       }
     ]);
+  });
+
+  currentIdx = SHCore.getInitialLevelIndex('logica', CHALLENGES.length);
+  SHCore.bindKeyboardShortcuts({
+    onLevel: (idx) => {
+      if (idx < CHALLENGES.length && idx !== currentIdx && !isTesting) {
+        SHCore.SHAudio.click();
+        currentIdx = idx;
+        hintUsedThisLevel = false;
+        loadChallenge();
+      }
+    },
+    onPrimary: runTests,
+    onHint: triggerHintG3
   });
 
   loadChallenge();

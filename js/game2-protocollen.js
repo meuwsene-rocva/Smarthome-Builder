@@ -584,9 +584,11 @@
         hwBadge = `<circle cx="-15" cy="-6" r="3.5" fill="#4ADE80"/>`;
       }
 
+      const isFocused = focusedEpId === ep.id;
       return `
         <g class="svg-clickable ep-node" data-epid="${ep.id}" transform="translate(${ep.x}, ${ep.y})">
           <title>${ep.name} (${isBatt ? 'Batterij End-Device, slaapt' : '230V Netvoeding'}) — klik om protocol te wisselen</title>
+          ${isFocused ? `<rect x="-32" y="-23" width="64" height="46" rx="10" fill="none" stroke="#FBBF24" stroke-width="2" stroke-dasharray="4 3"/>` : ''}
           <rect class="node-body" x="-26" y="-17" width="52" height="34" rx="7" fill="${ok ? '#113A28' : '#3F171A'}" stroke="${ok ? '#4ADE80' : '#F87171'}" stroke-width="2" ${borderDash}/>
           ${hwBadge}
           <text x="4" y="-3" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">E${idx + 1}</text>
@@ -639,6 +641,7 @@
     svg.querySelectorAll('.ep-node').forEach((node) => {
       node.addEventListener('click', () => {
         const epid = node.getAttribute('data-epid');
+        focusedEpId = epid;
         SHCore.SHAudio.click();
         const curr = endpointProtocols[epid] || 'zigbee';
         const next = protoOrder[(protoOrder.indexOf(curr) + 1) % protoOrder.length];
@@ -675,7 +678,7 @@
       ).join('');
 
       return `
-        <div class="endpoint-card">
+        <div class="endpoint-card" data-epid="${ep.id}" style="${focusedEpId === ep.id ? 'border-color:var(--ink-primary);background:var(--bg-module);' : ''}">
           <div class="endpoint-head">
             <span>E${idx + 1} · ${ep.name}</span>
             <span class="rssi-pill ${isOk ? 'ok' : 'bad'}">${isOk ? '✓ OK' : '✗ FOUT'} · ${pillText}</span>
@@ -688,10 +691,22 @@
       `;
     }).join('');
 
+    epListEl.querySelectorAll('.endpoint-card').forEach((card) => {
+      card.addEventListener('mouseenter', () => {
+        const id = card.getAttribute('data-epid');
+        if (focusedEpId !== id) {
+          focusedEpId = id;
+          renderAll();
+        }
+      });
+    });
+
     epListEl.querySelectorAll('.ep-proto-select').forEach((sel) => {
       sel.addEventListener('change', (e) => {
         SHCore.SHAudio.click();
-        endpointProtocols[sel.getAttribute('data-epid')] = e.target.value;
+        const id = sel.getAttribute('data-epid');
+        focusedEpId = id;
+        endpointProtocols[id] = e.target.value;
         renderAll();
       });
     });
@@ -721,14 +736,7 @@
   }
 
   function setFeedback(type, html) {
-    const fb = document.getElementById('g2-feedback');
-    if (!html) {
-      fb.className = 'feedback-banner';
-      fb.innerHTML = '';
-      return;
-    }
-    fb.className = `feedback-banner visible ${type}`;
-    fb.innerHTML = html;
+    SHCore.notifyFeedback(document.getElementById('g2-feedback'), type, html);
   }
 
   function verifyNetwork() {
@@ -750,6 +758,8 @@
     const broken = analysis.endpointReports.find((r) => r.issue);
     if (broken) {
       SHCore.SHAudio.error();
+      focusedEpId = broken.ep.id;
+      renderAll();
       setFeedback('error', `<strong>Netwerk nog niet stabiel:</strong><br>${broken.issue}`);
       return;
     }
@@ -761,6 +771,7 @@
     renderLevelTabs();
 
     const isLast = currentLevelIdx >= LEVELS.length - 1;
+    const qs = window.location.search.includes('embed=1') ? '?embed=1' : '';
     SHCore.showDebriefModal({
       kicker: `Huis ${currentLevelIdx + 1} Voltooid`,
       title: 'Netwerk-Architectuur Goedgekeurd!',
@@ -769,7 +780,7 @@
       nextLabel: isLast ? 'Door naar Game 03: Logica Lab →' : `Volgend Huis (Huis ${currentLevelIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
-          window.location.href = './logica.html';
+          window.location.href = `./logica.html${qs}`;
         } else {
           currentLevelIdx++;
           hintUsedThisLevel = false;
@@ -779,8 +790,11 @@
     });
   }
 
+  let focusedEpId = null;
+
   function loadLevel() {
     const lvl = LEVELS[currentLevelIdx];
+    focusedEpId = null;
     socketPlacements = {};
     lvl.sockets.forEach((s) => { socketPlacements[s.id] = 'none'; });
     endpointProtocols = {};
@@ -807,11 +821,13 @@
     loadLevel();
   });
 
-  document.getElementById('btn-hint-g2').addEventListener('click', () => {
+  function triggerHintG2() {
     SHCore.SHAudio.click();
     hintUsedThisLevel = true;
     setFeedback('warn', `<strong>💡 Netwerk-tip:</strong> ${LEVELS[currentLevelIdx].hint}`);
-  });
+  }
+
+  document.getElementById('btn-hint-g2').addEventListener('click', triggerHintG2);
 
   document.getElementById('btn-theory-g2').addEventListener('click', () => {
     SHCore.showTheoryModal('Smarthome Protocollen & Mesh-Netwerken', [
@@ -832,6 +848,20 @@
         desc: 'Signaalsterkte wordt gemeten in negatieve dBm: -50 dBm is uitstekend, -85 dBm valt weg. Gewapend beton dempt al snel 20 tot 30 dB! Bovendien delen Wi-Fi en Zigbee de 2.4 GHz band, waardoor kanaalplanning cruciaal is.'
       }
     ]);
+  });
+
+  currentLevelIdx = SHCore.getInitialLevelIndex('protocollen', LEVELS.length);
+  SHCore.bindKeyboardShortcuts({
+    onLevel: (idx) => {
+      if (idx < LEVELS.length && idx !== currentLevelIdx) {
+        SHCore.SHAudio.click();
+        currentLevelIdx = idx;
+        hintUsedThisLevel = false;
+        loadLevel();
+      }
+    },
+    onPrimary: verifyNetwork,
+    onHint: triggerHintG2
   });
 
   loadLevel();

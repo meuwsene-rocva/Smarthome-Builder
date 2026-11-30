@@ -116,19 +116,20 @@
       background: #0B1015;
       box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02), 0 10px 24px rgba(0,0,0,0.25);
     }
-    .g3-scene-svg { display: block; animation: g3-scene-in 0.35s ease; }
+    .g3-scene-svg { display: block; }
     .g3-scene-nav {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 0.5rem;
+      flex-wrap: wrap;
       padding: 0.55rem 0 0.1rem;
       font-family: var(--font-mono);
       font-size: 0.7rem;
       color: #8A99A8;
       text-transform: uppercase;
     }
-    .g3-scene-pips { display: flex; gap: 0.35rem; }
+    .g3-scene-pips { display: flex; gap: 0.35rem; align-items: center; }
     .g3-pip {
       width: 30px;
       height: 22px;
@@ -150,7 +151,6 @@
     .g3-pip.active.pass { background: #22C55E; color: #052E16; border-color: #22C55E; }
     .g3-pip.active.fail { background: #EF4444; color: #2A0606; border-color: #EF4444; }
 
-    @keyframes g3-scene-in { from { opacity: 0.35; } to { opacity: 1; } }
     @keyframes g3-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.12; } }
     @keyframes g3-blink-soft { 0%, 49% { opacity: 0.16; } 50%, 100% { opacity: 0; } }
     @keyframes g3-pulse { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
@@ -191,7 +191,7 @@
       .g3-pip { width: 26px; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .g3-blink, .g3-blink-soft, .g3-pulse, .g3-think, .g3-tv, .g3-flap, .g3-wind, .g3-rain, .g3-cloud, .g3-sun-spin, .g3-stamp, .g3-scene-svg { animation: none !important; }
+      .g3-blink, .g3-blink-soft, .g3-pulse, .g3-think, .g3-tv, .g3-flap, .g3-wind, .g3-rain, .g3-cloud, .g3-sun-spin, .g3-stamp { animation: none !important; }
     }
   </style>
 </head>
@@ -227,7 +227,10 @@
             <div class="g3-scene-frame" id="g3-scene"></div>
             <div class="g3-scene-nav">
               <span id="g3-scene-hint">Live scène · klik een scenario om te bekijken</span>
-              <div class="g3-scene-pips" id="g3-scene-pips"></div>
+              <div style="display:flex;gap:0.4rem;align-items:center;">
+                <div class="g3-scene-pips" id="g3-scene-pips"></div>
+                <button type="button" class="sandbox-chip" id="btn-speed-g3" title="Wissel testsnelheid">⏩ 1×</button>
+              </div>
             </div>
           </div>
 
@@ -271,8 +274,8 @@
     Game 03 van 05 · Smarthome Builder · <a href="./debugger.html" style="text-decoration:underline;">Volgende game: Bug Jager →</a>
   </footer>
 
-  <script src="../js/core.js"></script>
-  <script src="../js/game3-scenes.js"></script>
-  <script src="../js/game3-logica.js"></script>
+  <script src="../js/core.js" defer></script>
+  <script src="../js/game3-scenes.js" defer></script>
+  <script src="../js/game3-logica.js" defer></script>
 </body>
 </html>

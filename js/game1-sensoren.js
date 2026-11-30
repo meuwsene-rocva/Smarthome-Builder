@@ -202,11 +202,11 @@
   function initChannelsForLevel(lvl) {
     channelsConfig = [];
     for (let i = 0; i < lvl.channelsCount; i++) {
-      const firstSensor = lvl.availableSensors[0];
+      const sKey = lvl.availableSensors[i % lvl.availableSensors.length];
       channelsConfig.push({
-        sensor: firstSensor,
-        cond: SENSORS[firstSensor].options[0].val,
-        actuator: lvl.availableActuators[0]
+        sensor: sKey,
+        cond: SENSORS[sKey].options[0].val,
+        actuator: lvl.availableActuators[i % lvl.availableActuators.length]
       });
     }
   }
@@ -668,7 +668,7 @@
         <div class="channel-card">
           <div class="channel-head">
             <span>I/O KANAAL ${String.fromCharCode(65 + idx)}</span>
-            <span style="color:var(--accent-orange);">INPUT → CONTROLLER → OUTPUT</span>
+            <span id="g1-ch-live-${idx}" class="gate-pill false">○ IN RUST</span>
           </div>
 
           <div class="control-group">
@@ -732,6 +732,16 @@
     return out;
   }
 
+  function updateChannelBadges(env) {
+    channelsConfig.forEach((ch, idx) => {
+      const pill = document.getElementById(`g1-ch-live-${idx}`);
+      if (!pill) return;
+      const active = evalSensor(ch.sensor, ch.cond, env);
+      pill.className = `gate-pill ${active ? 'true' : 'false'}`;
+      pill.textContent = active ? '● RELAIS AAN' : '○ IN RUST';
+    });
+  }
+
   function renderSandboxChips() {
     const lvl = LEVELS[currentLevelIdx];
     const bar = document.getElementById('g1-sandbox-chips');
@@ -759,6 +769,7 @@
     const shortLbl = env.label.length > 34 ? `${env.label.slice(0, 33)}…` : env.label;
     document.getElementById('g1-clock-readout').textContent = `PROEFSTAND: ${env.time} · ${shortLbl}`;
     renderTelemetry(env);
+    updateChannelBadges(env);
     renderRoomSvg(currentLevelIdx, env, computeOutputsForEnv(env));
   }
 
@@ -776,14 +787,7 @@
   }
 
   function setFeedback(type, html) {
-    const fb = document.getElementById('g1-feedback');
-    if (!html) {
-      fb.className = 'feedback-banner';
-      fb.innerHTML = '';
-      return;
-    }
-    fb.className = `feedback-banner visible ${type}`;
-    fb.innerHTML = html;
+    SHCore.notifyFeedback(document.getElementById('g1-feedback'), type, html);
   }
 
   function stopSim() {
@@ -823,6 +827,7 @@
 
       const actual = computeOutputsForEnv(step);
       renderTelemetry(step);
+      updateChannelBadges(step);
       renderRoomSvg(currentLevelIdx, step, actual);
 
       let stepOk = true;
@@ -868,8 +873,8 @@
       }
     }
 
-    executeStep();
     simTimer = setInterval(executeStep, fastMode ? 330 : 700);
+    executeStep();
   }
 
   function finishEvaluation(firstFailure) {
@@ -887,6 +892,7 @@
     renderLevelTabs();
 
     const isLast = currentLevelIdx >= LEVELS.length - 1;
+    const qs = window.location.search.includes('embed=1') ? '?embed=1' : '';
     SHCore.showDebriefModal({
       kicker: `Kamer ${currentLevelIdx + 1} Voltooid`,
       title: 'Kamer-automatisering Goedgekeurd!',
@@ -895,7 +901,7 @@
       nextLabel: isLast ? 'Door naar Game 02: Signaal & Mesh →' : `Volgende Kamer (Kamer ${currentLevelIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
-          window.location.href = './protocollen.html';
+          window.location.href = `./protocollen.html${qs}`;
         } else {
           currentLevelIdx++;
           hintUsedThisLevel = false;
@@ -941,12 +947,14 @@
     loadLevel();
   });
 
-  document.getElementById('btn-hint-g1').addEventListener('click', () => {
+  function triggerHintG1() {
     SHCore.SHAudio.click();
     hintUsedThisLevel = true;
     const lvl = LEVELS[currentLevelIdx];
     setFeedback('warn', `<strong>💡 Monteur-tip:</strong> ${lvl.hint}`);
-  });
+  }
+
+  document.getElementById('btn-hint-g1').addEventListener('click', triggerHintG1);
 
   document.getElementById('btn-theory-g1').addEventListener('click', () => {
     SHCore.showTheoryModal('Sensoren, Drempelwaarden & Actuatoren', [
@@ -967,6 +975,21 @@
         desc: 'Veel slechte smarthomes meten het verkeerde: bijvoorbeeld een tijdklok of bewegingssensor voor ventilatie gebruiken in plaats van daadwerkelijk %RV of CO₂ meten.'
       }
     ]);
+  });
+
+  currentLevelIdx = SHCore.getInitialLevelIndex('sensoren', LEVELS.length);
+  SHCore.bindKeyboardShortcuts({
+    onLevel: (idx) => {
+      if (idx < LEVELS.length && idx !== currentLevelIdx) {
+        if (isSimulating) stopSim();
+        SHCore.SHAudio.click();
+        currentLevelIdx = idx;
+        hintUsedThisLevel = false;
+        loadLevel();
+      }
+    },
+    onPrimary: runSimulation,
+    onHint: triggerHintG1
   });
 
   loadLevel();

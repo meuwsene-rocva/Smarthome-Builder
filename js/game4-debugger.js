@@ -583,14 +583,7 @@
   }
 
   function setFeedback(type, html) {
-    const fb = document.getElementById('g4-feedback');
-    if (!html) {
-      fb.className = 'feedback-banner';
-      fb.innerHTML = '';
-      return;
-    }
-    fb.className = `feedback-banner visible ${type}`;
-    fb.innerHTML = html;
+    SHCore.notifyFeedback(document.getElementById('g4-feedback'), type, html);
   }
 
   let wrongDiagnoses = 0;
@@ -617,22 +610,25 @@
       return;
     }
 
-    // Success!
+    // Success — stop de storings-timer voor 0% achtergrond-CPU!
     isPatched = true;
+    if (loopTimer) { clearInterval(loopTimer); loopTimer = null; }
     const sharpBonus = wrongDiagnoses === 0 && !hintUsedThisLevel;
     document.getElementById('g4-sys-led').className = 'led-dot green';
     const badge = document.getElementById('g4-live-badge');
     badge.textContent = 'STATUS: GEPATCHT & STABIEL ✓';
     badge.style.color = '#34D399';
+    document.getElementById('g4-bus-rate').textContent = 'Systeem stabiel';
     renderRulesAndForm();
     renderCaseSvg();
-    appendBus('ok', 'PATCH/APPLIED', 'Nieuwe systeemconfiguratie geladen — storing verholpen!');
+    appendBus('ok', 'PATCH/APPLIED', 'Nieuwe systeemconfiguratie geladen — storing blijvend verholpen!');
 
     setFeedback('success', `<strong>✓ Storing blijvend opgelost! ${sharpBonus ? '(+50 XP Scherpe Diagnose Bonus!)' : ''}</strong>`);
     SHCore.completeLevel('debugger', currentCaseIdx, { hintUsed: hintUsedThisLevel, bonus: sharpBonus });
     renderTabs();
 
     const isLast = currentCaseIdx >= CASES.length - 1;
+    const qs = window.location.search.includes('embed=1') ? '?embed=1' : '';
     SHCore.showDebriefModal({
       kicker: `Storing ${currentCaseIdx + 1} Opgelost`,
       title: 'Systeemstoring Vakkundig Verholpen!',
@@ -641,7 +637,7 @@
       nextLabel: isLast ? 'Naar de Finale: Game 05 Energie Architect →' : `Volgende Storing (Storing ${currentCaseIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
-          window.location.href = './energie.html';
+          window.location.href = `./energie.html${qs}`;
         } else {
           currentCaseIdx++;
           hintUsedThisLevel = false;
@@ -669,6 +665,7 @@
     badge.textContent = 'STATUS: SYSTEEMFOUT ACTIEF';
     badge.style.color = '#F87171';
     document.getElementById('btn-pause-bus').textContent = '⏸ Pauzeer Log';
+    document.getElementById('g4-bus-rate').textContent = 'Live stream actief';
     document.getElementById('btn-poke-action').textContent = c.pokeLabel;
     document.getElementById('g4-event-log').innerHTML = '';
 
@@ -689,12 +686,20 @@
     document.getElementById('g4-bus-rate').textContent = busPaused ? 'Gepauzeerd' : 'Live stream actief';
   });
 
-  document.getElementById('btn-poke-action').addEventListener('click', () => {
+  function togglePokeG4() {
+    if (isPatched) return;
     SHCore.SHAudio.click();
     pokeState = !pokeState;
     renderCaseSvg();
     stepSimulation();
-  });
+  }
+
+  document.getElementById('btn-poke-action').addEventListener('click', togglePokeG4);
+  const houseSvgEl = document.getElementById('g4-house-svg');
+  if (houseSvgEl) {
+    houseSvgEl.style.cursor = 'pointer';
+    houseSvgEl.addEventListener('click', togglePokeG4);
+  }
 
   document.getElementById('btn-apply-fix-g4').addEventListener('click', applyAndVerifyFix);
 
@@ -703,11 +708,13 @@
     loadCase();
   });
 
-  document.getElementById('btn-hint-g4').addEventListener('click', () => {
+  function triggerHintG4() {
     SHCore.SHAudio.click();
     hintUsedThisLevel = true;
     setFeedback('warn', `<strong>💡 Diagnose-tip:</strong> ${CASES[currentCaseIdx].hint}`);
-  });
+  }
+
+  document.getElementById('btn-hint-g4').addEventListener('click', triggerHintG4);
 
   document.getElementById('btn-theory-g4').addEventListener('click', () => {
     SHCore.showTheoryModal('Systeemcomplexiteit, Loops & Local-First', [
@@ -728,6 +735,20 @@
         desc: 'Een goed smarthome draait zijn regels lokaal op een controller in de meterkast (bijv. Home Assistant, KNX, Matter/Zigbee). Als het internet uitvalt, werken alle schakelaars en sloten binnen 15 ms gewoon door.'
       }
     ]);
+  });
+
+  currentCaseIdx = SHCore.getInitialLevelIndex('debugger', CASES.length);
+  SHCore.bindKeyboardShortcuts({
+    onLevel: (idx) => {
+      if (idx < CASES.length && idx !== currentCaseIdx) {
+        SHCore.SHAudio.click();
+        currentCaseIdx = idx;
+        hintUsedThisLevel = false;
+        loadCase();
+      }
+    },
+    onPrimary: applyAndVerifyFix,
+    onHint: triggerHintG4
   });
 
   loadCase();

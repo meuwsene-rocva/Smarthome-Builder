@@ -267,7 +267,7 @@
           <div class="game-card-right">
             <div class="star-display" aria-label="${gState.stars} van 3 sterren">${starsHtml}</div>
             <div class="mission-pips" aria-label="${completedCount} van ${g.totalLevels} missies">${pipsHtml}<span class="mono">${completedCount}/${g.totalLevels}</span></div>
-            <a href="./${g.file}" class="btn ${isComplete ? '' : 'btn-primary'}" id="play-btn-${g.id}">
+            <a href="./${g.file}${window.location.search.includes('embed=1') ? '?embed=1' : ''}" class="btn ${isComplete ? '' : 'btn-primary'}" id="play-btn-${g.id}">
               ${completedCount > 0 && !isComplete ? 'Verder spelen →' : (isComplete ? 'Opnieuw spelen' : 'Start Game →')}
             </a>
           </div>
@@ -276,9 +276,16 @@
     }).join('');
   }
 
+  let nameSaveTimer = null;
   const nameInput = document.getElementById('student-name-input');
   if (nameInput) {
     nameInput.addEventListener('input', (e) => {
+      const val = e.target.value;
+      if (nameSaveTimer) clearTimeout(nameSaveTimer);
+      nameSaveTimer = setTimeout(() => SHCore.setStudentName(val), 180);
+    });
+    nameInput.addEventListener('blur', (e) => {
+      if (nameSaveTimer) { clearTimeout(nameSaveTimer); nameSaveTimer = null; }
       SHCore.setStudentName(e.target.value);
     });
   }
@@ -297,6 +304,7 @@
   if (certBtn) {
     certBtn.addEventListener('click', () => {
       SHCore.SHAudio.click();
+      if (nameInput) SHCore.setStudentName(nameInput.value);
       const st = SHCore.getState();
       const student = st.studentName || 'Naamloze Student (vul je naam + klas in)';
       const done = SHCore.getTotalCompletedLevels();
@@ -326,7 +334,7 @@
         bodyHtml: `
           <div class="cert-sheet" id="cert-sheet">
             <div class="cert-head">
-              <img src="./assets/mbo-college-westpoort.png" alt="MBO College Westpoort" class="cert-logo" />
+              <img src="./assets/mbo-college-westpoort.png" alt="MBO College Westpoort" width="52" height="52" decoding="async" class="cert-logo" />
               <div>
                 <div class="cert-org">MBO College Westpoort · Domotica Lab</div>
                 <div class="cert-type">Voortgangsbewijs Smarthome Builder</div>
@@ -359,6 +367,10 @@
       });
     });
   }
+
+  window.addEventListener('storage', () => {
+    renderProgressAndLadder();
+  });
 
   updateDemoVisuals();
   renderProgressAndLadder();

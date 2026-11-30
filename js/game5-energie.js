@@ -94,7 +94,7 @@
     }
   ];
 
-  let currentDayIdx = 0;
+  let currentDayIdx = SHCore.getInitialLevelIndex('energie', DAYS.length);
   let policies = {};
   let simTimer = null;
   let isRunning = false;
@@ -193,20 +193,28 @@
     document.getElementById('pol-lb').addEventListener('change', (e) => {
       SHCore.SHAudio.click();
       policies.loadBalancing = e.target.value;
+      if (!userPickedPreview) previewBlockIdx = 2;
+      if (!isRunning) previewDayBlock(previewBlockIdx);
     });
     document.getElementById('pol-ev').addEventListener('change', (e) => {
       SHCore.SHAudio.click();
       policies.evSchedule = e.target.value;
+      if (!userPickedPreview) previewBlockIdx = 2;
+      if (!isRunning) previewDayBlock(previewBlockIdx);
     });
     document.getElementById('pol-hp').addEventListener('change', (e) => {
       SHCore.SHAudio.click();
       policies.hpMode = e.target.value;
+      if (!userPickedPreview) previewBlockIdx = 2;
+      if (!isRunning) previewDayBlock(previewBlockIdx);
     });
     const battSel = document.getElementById('pol-batt');
     if (battSel) {
       battSel.addEventListener('change', (e) => {
         SHCore.SHAudio.click();
         policies.batteryMode = e.target.value;
+        if (!userPickedPreview) previewBlockIdx = 1;
+        if (!isRunning) previewDayBlock(previewBlockIdx);
       });
     }
     const fsSel = document.getElementById('pol-failsafe');
@@ -214,6 +222,8 @@
       fsSel.addEventListener('change', (e) => {
         SHCore.SHAudio.click();
         policies.p1FailSafe = e.target.value;
+        if (!userPickedPreview) previewBlockIdx = 4;
+        if (!isRunning) previewDayBlock(previewBlockIdx);
       });
     }
   }
@@ -256,6 +266,8 @@
   }
 
   let fastSimG5 = false;
+  let previewBlockIdx = 2; // Standaard proefweergave op de kritieke 16:00-20:00 avondspits
+  let userPickedPreview = false;
 
   /* ---------- Presentatie-helpers (alleen rendering, geen simulatielogica) ---------- */
   const G5_MONO = "'JetBrains Mono', ui-monospace, monospace";
@@ -272,22 +284,22 @@
       `${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}>${str}</text>`;
   }
 
-  function renderTariffStrip(day, activeIdx) {
+  function renderTariffStrip(day, activeIdx, isSimMode) {
     const strip = document.getElementById('g5-tariff-strip');
     if (!strip) return;
     const maxPos = Math.max(0.01, ...day.blocks.map((b) => Math.max(0, b.price)));
     const maxNeg = Math.max(0, ...day.blocks.map((b) => Math.max(0, -b.price)));
     const span = maxPos + maxNeg;
-    const zeroPct = (maxNeg / span) * 100; // nul-lijn vanaf onderkant
+    const zeroPct = (maxNeg / span) * 100;
     strip.innerHTML = day.blocks.map((b, idx) => {
       const tone = b.price < 0 ? 'neg' : (b.price >= 0.35 ? 'high' : (b.price <= 0.18 ? 'low' : 'mid'));
       const hPct = (Math.abs(b.price) / span) * 100;
       const barStyle = b.price >= 0
         ? `bottom:${zeroPct}%;height:${Math.max(4, hPct)}%;`
         : `top:${100 - zeroPct}%;height:${Math.max(4, hPct)}%;`;
-      const state = idx === activeIdx ? 'active' : (activeIdx >= 0 && idx < activeIdx ? 'past' : '');
+      const state = idx === activeIdx ? 'active' : (isSimMode && activeIdx >= 0 && idx < activeIdx ? 'past' : '');
       return `
-        <div class="tariff-slot ${state}" title="${b.label}">
+        <div class="tariff-slot ${state}" data-bidx="${idx}" role="button" tabindex="0" title="${b.label} — klik om dit tijdvak te inspecteren">
           <div class="ts-time">${b.time.replace(/:00/g, '')}u</div>
           <div class="ts-bar">
             ${maxNeg > 0 ? `<i class="ts-zero" style="bottom:${zeroPct}%;"></i>` : ''}
@@ -298,6 +310,19 @@
         </div>
       `;
     }).join('');
+
+    strip.querySelectorAll('.tariff-slot').forEach((slot) => {
+      const pick = () => {
+        if (isRunning) return;
+        SHCore.SHAudio.click();
+        userPickedPreview = true;
+        previewDayBlock(Number(slot.getAttribute('data-bidx')));
+      };
+      slot.addEventListener('click', pick);
+      slot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(); }
+      });
+    });
   }
 
   /* --- Iconen (40×68 icon-well, middelpunt cx/cy) --- */
@@ -657,14 +682,7 @@
   }
 
   function setFeedback(type, html) {
-    const fb = document.getElementById('g5-feedback');
-    if (!html) {
-      fb.className = 'feedback-banner';
-      fb.innerHTML = '';
-      return;
-    }
-    fb.className = `feedback-banner visible ${type}`;
-    fb.innerHTML = html;
+    SHCore.notifyFeedback(document.getElementById('g5-feedback'), type, html);
   }
 
   function stopSim() {
@@ -676,6 +694,31 @@
       btn.disabled = false;
       btn.textContent = '▶ Start 24-Uurs Energie-Simulatie';
     }
+  }
+
+  function previewDayBlock(targetIdx) {
+    const day = DAYS[currentDayIdx];
+    previewBlockIdx = Math.max(0, Math.min(day.blocks.length - 1, targetIdx));
+    const tempAcc = {
+      evSoc: 30,
+      roomTemp: 20.5,
+      battKwh: day.hasBattery ? 2.0 : 0,
+      cost: 0,
+      tripped: false,
+      tripReason: ''
+    };
+    let lastSnap = null;
+    for (let i = 0; i <= previewBlockIdx; i++) {
+      tempAcc.tripped = false;
+      lastSnap = simulateStepResult(day, i, tempAcc);
+    }
+    const merged = { ...tempAcc, ...lastSnap };
+    const b = day.blocks[previewBlockIdx];
+    document.getElementById('g5-clock-readout').textContent = `PROEFKIJKJE: ${b.time} (${previewBlockIdx + 1}/6)`;
+    document.getElementById('g5-breaker-led').className = `led-dot ${merged.tripped ? 'red' : 'green'}`;
+    renderTariffStrip(day, previewBlockIdx, false);
+    renderKpis(merged, day);
+    renderGridSvg(day, merged);
   }
 
   function simulateStepResult(day, blockIdx, stateAcc) {
@@ -850,7 +893,7 @@
       const stepSnap = simulateStepResult(day, blockIdx, stateAcc);
       const merged = { ...stateAcc, ...stepSnap };
 
-      renderTariffStrip(day, blockIdx);
+      renderTariffStrip(day, blockIdx, true);
       renderKpis(merged, day);
       renderGridSvg(day, merged);
 
@@ -927,7 +970,8 @@
       nextLabel: isLast ? '🏆 Bekijk Leerpad & Certificaat →' : `Volgend Scenario (Dag ${currentDayIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
-          window.location.href = '../index.html';
+          const qs = document.body.classList.contains('is-embedded') ? '?embed=1' : '';
+          window.location.href = `../index.html${qs}`;
         } else {
           currentDayIdx++;
           hintUsedThisLevel = false;
@@ -940,18 +984,20 @@
   function loadDay() {
     const day = DAYS[currentDayIdx];
     initDefaultPolicies();
+    previewBlockIdx = 2;
+    userPickedPreview = false;
     document.getElementById('g5-day-title').textContent = day.title;
     document.getElementById('g5-mission-kicker').textContent = `DOELSTELLINGEN DAG ${currentDayIdx + 1} VAN ${DAYS.length}`;
     document.getElementById('g5-mission-desc').textContent = day.mission;
     document.getElementById('g5-clock-readout').textContent = 'TIJDVAK: 08:00 (GEREED)';
     document.getElementById('g5-breaker-led').className = 'led-dot green';
-    document.getElementById('g5-sim-status').textContent = 'Klaar voor simulatie';
-    document.getElementById('g5-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[08:00]</span><span class="log-tag info">HEMS</span><span>Bekijk links de 6 EPEX-uurtarieven &amp; zonverwachting, stel rechts je regels in en start!</span></div>';
+    document.getElementById('g5-sim-status').textContent = 'Klaar voor simulatie · klik een tijdvak om vooraf te inspecteren';
+    document.getElementById('g5-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[08:00]</span><span class="log-tag info">HEMS</span><span>Klik op een van de 6 EPEX-uurtarieven voor een live proefkijkje, stel rechts je regels in en start de 24-uurs run!</span></div>';
 
     setFeedback('', '');
     renderTabs();
     renderPoliciesForm();
-    renderTariffStrip(day, -1);
+    renderTariffStrip(day, -1, false);
 
     const initialSnap = {
       tripped: false,
@@ -1020,6 +1066,20 @@
         desc: 'Valt de datakabel of Wi-Fi tussen de P1-meter en de laadpaal weg, dan weet de paal niet meer hoeveel het huis verbruikt. Een goede paal valt dan terug naar een veilige "Safe Current" (bijv. 6A / ~4,2 kW).'
       }
     ]);
+  });
+
+  SHCore.bindKeyboardShortcuts({
+    onLevel: (idx) => {
+      if (idx < DAYS.length && idx !== currentDayIdx) {
+        if (isRunning) stopSim();
+        SHCore.SHAudio.click();
+        currentDayIdx = idx;
+        hintUsedThisLevel = false;
+        loadDay();
+      }
+    },
+    onPrimary: runDaySimulation,
+    onHint: () => document.getElementById('btn-hint-g5').click()
   });
 
   loadDay();

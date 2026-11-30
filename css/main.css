@@ -1689,6 +1689,21 @@ body.is-embedded .site-footer {
   to { transform: none; opacity: 1; }
 }
 
+body.is-embedded {
+  min-height: 0;
+}
+
+.radio-option:has(input:checked) {
+  border-color: var(--ink-primary);
+  background: var(--bg-module);
+  box-shadow: 0 1px 4px rgba(21, 28, 36, 0.06);
+}
+
+.check-row:has(input:checked) {
+  color: var(--ink-primary);
+  font-weight: 600;
+}
+
 .workbench > *,
 .chassis-stage {
   min-width: 0;
