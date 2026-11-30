@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 03: Logica Lab (Triggers, Condities & Hysterese) — Smarthome Builder</title>
+  <meta name="description" content="Game 03 van Smarthome Builder: bouw waterdichte smarthome-automatiseringen met triggers, EN/OF/NIET-poorten, timers en hysterese." />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .flow-diagram {
+      display: grid;
+      gap: 0.75rem;
+      padding: 1rem;
+    }
+    .flow-node {
+      background: #18222C;
+      border: 1px solid #314152;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+    }
+    .flow-node-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.25rem;
+      display: block;
+    }
+    .flow-node-tag.trig { color: #38BDF8; }
+    .flow-node-tag.cond { color: #FBBF24; }
+    .flow-node-tag.time { color: #2DD4BF; }
+    .flow-node-tag.act  { color: #4ADE80; }
+    .flow-node-val {
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      color: #F8FAFC;
+    }
+    .scenario-list {
+      display: grid;
+      gap: 0.55rem;
+      padding: 0 1rem 1rem;
+    }
+    .scenario-card {
+      background: #131B23;
+      border: 1px solid #283542;
+      border-radius: 8px;
+      padding: 0.65rem 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      font-size: 0.83rem;
+    }
+    .scenario-card.pass {
+      border-color: #22C55E;
+      background: rgba(21, 128, 61, 0.16);
+    }
+    .scenario-card.fail {
+      border-color: #EF4444;
+      background: rgba(200, 30, 30, 0.18);
+    }
+    .scenario-status {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      white-space: nowrap;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      background: #1F2A36;
+      color: #94A3B8;
+    }
+    .scenario-card.pass .scenario-status { background: #14532D; color: #86EFAC; }
+    .scenario-card.fail .scenario-status { background: #7F1D1D; color: #FCA5A5; }
+    .rule-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 0.8rem 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    .rule-section-head {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 0.45rem;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      padding: 0.35rem 0;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .check-row input {
+      margin-top: 0.22rem;
+      accent-color: var(--accent-orange);
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 03 · Niveau 3: Booleaanse Logica, Toestand & Timers</span>
+        <h1>Logica Lab: Als-Dit-Dan-Dat... Of Toch Niet?</h1>
+        <p>Een simpele regel lijkt in je hoofd te kloppen, tot iemand stil op de bank een film kijkt, de kat door de kamer loopt of een wolk voorbij drijft. Stel een waterdichte automatisering samen die <strong>alle 5 praktijk-scenario's</strong> overleeft.</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btn-theory-g3">📖 Spiekbriefje</button>
+        <div class="level-selector-bar" id="g3-level-tabs"></div>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Live Automatisering-Flow & 5 Scenario Stress-Tests -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot green" id="g3-led"></span>
+              <span id="g3-challenge-title">UITDAGING 01</span>
+            </span>
+            <span id="g3-pass-counter" style="color:#FBBF24;">SCENARIO'S: 0 / 5</span>
+          </div>
+
+          <div class="flow-diagram" id="g3-flow-preview"></div>
+
+          <div style="padding:0 1rem 0.4rem;font-family:var(--font-mono);font-size:0.73rem;color:#94A3B8;text-transform:uppercase;">
+            Praktijk Stress-Test (5 Edge-Cases):
+          </div>
+          <div class="scenario-list" id="g3-scenario-list"></div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Regel-Editor -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">⚙️ Automatisering Regel-Editor</span>
+          <button type="button" class="btn btn-sm" id="btn-hint-g3">💡 Hint</button>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box">
+            <div class="mission-label" id="g3-mission-kicker">OPDRACHT</div>
+            <div class="mission-text" id="g3-mission-desc"></div>
+          </div>
+
+          <div id="g3-rule-builder"></div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" id="btn-test-g3" style="flex:1;">
+              ▶ Draai 5 Praktijk-Scenario's
+            </button>
+            <button type="button" class="btn" id="btn-reset-g3">Reset</button>
+          </div>
+
+          <div class="feedback-banner" id="g3-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 03 van 05 · Smarthome Builder · <a href="./debugger.html" style="text-decoration:underline;">Volgende game: Bug Jager →</a>
+  </footer>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/game3-logica.js"></script>
+</body>
+</html>

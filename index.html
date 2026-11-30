@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smarthome Builder — Interactieve Domotica Games voor Studenten</title>
+  <meta name="description" content="Leer stap voor stap hoe smarthome-systemen werken én waarom ze complex worden: van sensoren en mesh-protocollen tot automatiseringslogica, debugging en energiebeheer." />
+  <link rel="stylesheet" href="./css/main.css" />
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <!-- Hero met interactieve mini-simulatie -->
+    <section class="hero-section" aria-labelledby="hero-heading">
+      <div>
+        <p class="hero-eyebrow">Interactief Leerpad · 5 Opbouwende Games · 20 Praktijkmissies</p>
+        <h1 class="hero-title" id="hero-heading">Ontdek hoe een smarthome écht denkt, schakelt en ontspoort.</h1>
+        <p class="hero-lead">
+          Eén slimme lamp aanzetten met een app kan iedereen. Maar wat gebeurt er als dertig sensoren, dikke betonnen muren, tegenstrijdige regels, een internetstoring én een elektrische auto tegelijk samenkomen? Bouw van simpele kamer tot compleet zelfsturend huis.
+        </p>
+        <div class="hero-cta-row">
+          <a href="./games/sensoren.html" class="btn btn-primary" id="btn-start-journey">
+            Start bij Game 01 →
+          </a>
+          <button type="button" class="btn" id="btn-open-certificate">
+            🎓 Voortgangsbewijs
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactieve Mini-Smarthome Demo op de startpagina -->
+      <div class="hero-demo-box" aria-label="Interactieve mini-smarthome demonstratie">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.55rem;font-family:var(--font-mono);font-size:0.75rem;">
+          <span class="status-led">
+            <span class="led-dot green" id="demo-hub-led"></span>
+            <span id="demo-status-text">HUB ONLINE · LOKAAL + CLOUD</span>
+          </span>
+          <span id="demo-power-readout" style="color:#FBBF24;">0.4 kW</span>
+        </div>
+
+        <svg id="hero-house-svg" viewBox="0 0 460 210" width="100%" style="display:block;background:#11171D;border-radius:10px;border:1px solid #2A3542;">
+          <!-- Dak & Muren -->
+          <polygon points="35,72 230,16 425,72" fill="#1A232C" stroke="#475666" stroke-width="2.5"/>
+          <!-- Zonnepanelen op dak -->
+          <polygon id="svg-solar" points="255,28 380,64 360,70 240,35" fill="#1E3A5F" stroke="#60A5FA" stroke-width="1.5"/>
+          <rect x="50" y="72" width="360" height="120" fill="#161E26" stroke="#475666" stroke-width="2.5"/>
+          <line x1="230" y1="72" x2="230" y2="192" stroke="#475666" stroke-width="2.5"/>
+
+          <!-- Kamer links: Woonkamer -->
+          <text x="64" y="92" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="10">WOONKAMER (ZIGBEE LOKAAL)</text>
+          <!-- Lichtgloed woonkamer -->
+          <circle id="svg-living-glow" cx="140" cy="112" r="42" fill="rgba(251, 191, 36, 0)" style="transition:fill 0.25s ease;"/>
+          <!-- Lamp icoon -->
+          <circle id="svg-living-bulb" cx="140" cy="105" r="9" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
+          <!-- PIR Sensor -->
+          <rect x="56" y="102" width="12" height="18" rx="3" fill="#0F766E"/>
+          <path id="svg-pir-wave" d="M74 104 Q86 111 74 118" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.2"/>
+
+          <!-- Hub in het midden -->
+          <rect x="212" y="156" width="36" height="28" rx="4" fill="#24303C" stroke="#94A3B8" stroke-width="1.5"/>
+          <text x="230" y="174" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">HUB</text>
+
+          <!-- Kamer rechts: Garage / Cloud & EV -->
+          <text x="244" y="92" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="10">GARAGE (CLOUD + LAADPAAL)</text>
+          <circle id="svg-cloud-glow" cx="320" cy="112" r="38" fill="rgba(251, 191, 36, 0)" style="transition:fill 0.25s ease;"/>
+          <circle id="svg-cloud-bulb" cx="320" cy="105" r="9" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
+
+          <!-- EV Auto / Laadpaal -->
+          <rect id="svg-ev-box" x="378" y="132" width="20" height="32" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+          <path id="svg-ev-bolt" d="M390 140 L384 149 H389 L386 158 L394 147 H389 Z" fill="#475569"/>
+
+          <!-- Signaallijnen -->
+          <line id="svg-zigbee-line" x1="212" y1="168" x2="140" y2="115" stroke="#2DD4BF" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.35"/>
+          <line id="svg-cloud-line" x1="248" y1="168" x2="320" y2="115" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.35"/>
+        </svg>
+
+        <p id="demo-explain" style="font-size:0.79rem;color:#CBD5E1;margin-top:0.65rem;min-height:2.4em;">
+          Test het zelf: klik op de knoppen hieronder en kijk hoe lokale Zigbee-apparaten en Cloud-lampen verschillend reageren!
+        </p>
+
+        <div class="hero-demo-controls">
+          <button type="button" class="demo-switch" id="demo-btn-motion">
+            <span>🚶 Beweging</span>
+            <span class="mono" id="demo-state-motion">UIT</span>
+          </button>
+          <button type="button" class="demo-switch" id="demo-btn-night">
+            <span>🌙 Avond / Donker</span>
+            <span class="mono" id="demo-state-night">DAG</span>
+          </button>
+          <button type="button" class="demo-switch on" id="demo-btn-internet">
+            <span>🌐 Internet / Cloud</span>
+            <span class="mono" id="demo-state-internet">AAN</span>
+          </button>
+          <button type="button" class="demo-switch" id="demo-btn-ev">
+            <span>🔌 11kW Laadpaal</span>
+            <span class="mono" id="demo-state-ev">UIT</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Studenten Voortgang & Naam -->
+    <section class="progress-strip" aria-label="Jouw voortgang">
+      <div class="student-profile">
+        <div>
+          <label for="student-name-input" class="mission-label" style="display:block;margin-bottom:0.2rem;">Naam Student</label>
+          <input type="text" id="student-name-input" class="student-input" placeholder="Vul je naam in..." maxlength="48" />
+        </div>
+        <div>
+          <span class="mission-label" style="display:block;">Huidige Rang</span>
+          <strong id="student-rank-title" style="font-family:var(--font-display);font-size:1.02rem;">Leerling Installateur</strong>
+        </div>
+      </div>
+
+      <div class="progress-meter-wrap">
+        <div class="progress-meter-labels">
+          <span id="progress-levels-label">0 van 20 missies voltooid</span>
+          <span id="progress-pct-label">0%</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill" id="progress-bar-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:0.5rem;">
+        <button type="button" class="btn btn-sm" id="btn-reset-progress" title="Wis alle voortgang">
+          Reset
+        </button>
+      </div>
+    </section>
+
+    <!-- De 5 Games in oplopende complexiteit -->
+    <section aria-labelledby="ladder-heading">
+      <div class="ladder-header">
+        <div>
+          <h2 id="ladder-heading" style="font-size:1.45rem;">Het Leerpad: 5 Games in Oplopende Complexiteit</h2>
+          <p style="color:var(--ink-secondary);font-size:0.92rem;">Elke game is los te spelen, maar bouwt inhoudelijk voort op wat je in de vorige game hebt ontdekt.</p>
+        </div>
+      </div>
+
+      <div class="games-ladder" id="games-ladder-list">
+        <!-- Wordt gevuld door js/hub.js -->
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Smarthome Builder · Educatieve HTML5 Domotica Simulatie · Open Source onderwijsmateriaal op GitHub
+  </footer>
+
+  <script src="./js/core.js"></script>
+  <script src="./js/hub.js"></script>
+</body>
+</html>

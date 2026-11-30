@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 05: De 3×25A Energie Architect (HEMS) — Smarthome Builder</title>
+  <meta name="description" content="Game 05 van Smarthome Builder: regisseer zonnepanelen, EV-laadpaal, warmtepomp, thuisbatterij en P1 load-balancing zonder dat de hoofdzekering klapt." />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .ems-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: #141B22;
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .ems-kpi {
+      background: #1C252E;
+      border: 1px solid #2C3947;
+      border-radius: 6px;
+      padding: 0.42rem 0.6rem;
+    }
+    .ems-kpi-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      color: #8B9AA8;
+      font-family: var(--font-mono);
+      display: block;
+    }
+    .ems-kpi-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .breaker-meter {
+      margin: 0 1rem 0.8rem;
+      background: #141C24;
+      border: 1px solid #2C3947;
+      border-radius: 8px;
+      padding: 0.6rem 0.8rem;
+    }
+    .breaker-bar-bg {
+      height: 12px;
+      background: #0B1015;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 0.35rem;
+    }
+    .breaker-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: #22C55E;
+      transition: width 0.3s ease, background 0.2s ease;
+    }
+    .policy-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.85rem;
+      margin-bottom: 0.7rem;
+    }
+    .policy-title {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--ink-secondary);
+      margin-bottom: 0.35rem;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 05 · Niveau 5: Meesterproef Systeemintegratie & Energie (HEMS)</span>
+        <h1>De 3×25A Energie & Systeem Architect</h1>
+        <p>Het ultieme moderne smarthome-vraagstuk: houd het huis warm, laad de elektrische auto op tijd op, benut goedkope zonnestroom én voorkom dat om 18:00 de <strong>hoofdzekering eruit klapt</strong>!</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btn-theory-g5">📖 Spiekbriefje</button>
+        <div class="level-selector-bar" id="g5-level-tabs"></div>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Live Meterkast, Stromen & Uurgrafiek -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot green" id="g5-breaker-led"></span>
+              <span id="g5-day-title">SCENARIO 01</span>
+            </span>
+            <span id="g5-clock-readout" style="color:#FBBF24;">TIJDVAK: GEREED VOOR START</span>
+          </div>
+
+          <div class="ems-kpi-strip" id="g5-kpis"></div>
+
+          <div style="padding:0.9rem 1rem 0.6rem;">
+            <svg id="g5-grid-svg" viewBox="0 0 620 225" width="100%" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
+          </div>
+
+          <div class="breaker-meter">
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.75rem;">
+              <span id="g5-breaker-label">BELASTING HOOFDZEKERING: 0.0 kW</span>
+              <span id="g5-breaker-max">MAX: 8.0 kW</span>
+            </div>
+            <div class="breaker-bar-bg">
+              <div class="breaker-bar-fill" id="g5-breaker-fill"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:1rem;">
+          <div class="panel-header">
+            <span class="panel-title">📊 EMS Beslissingen-Log (24-uurs Run)</span>
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-muted);" id="g5-sim-status">Klaar voor simulatie</span>
+          </div>
+          <div class="panel-body" style="padding:0.8rem;">
+            <div class="event-log" id="g5-event-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: HEMS Regels & Prioriteiten -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">⚡ HEMS Regisseur Instellingen</span>
+          <button type="button" class="btn btn-sm" id="btn-hint-g5">💡 Hint</button>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box">
+            <div class="mission-label" id="g5-mission-kicker">DOELSTELLINGEN</div>
+            <div class="mission-text" id="g5-mission-desc"></div>
+          </div>
+
+          <div id="g5-policies-form"></div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" id="btn-run-g5" style="flex:1;">
+              ▶ Start 24-Uurs Energie-Simulatie
+            </button>
+            <button type="button" class="btn" id="btn-reset-g5">Reset</button>
+          </div>
+
+          <div class="feedback-banner" id="g5-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 05 van 05 · Smarthome Builder · <a href="../index.html" style="text-decoration:underline;">Terug naar Leerpad & Certificaat →</a>
+  </footer>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/game5-energie.js"></script>
+</body>
+</html>

@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 01: Sensoren & Actuatoren — Smarthome Builder</title>
+  <meta name="description" content="Game 01 van Smarthome Builder: leer het verschil tussen sensoren, drempelwaarden en actuatoren in een interactieve kamersimulatie." />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: #141B22;
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .telemetry-cell {
+      background: #1C252E;
+      border: 1px solid #2C3947;
+      border-radius: 6px;
+      padding: 0.4rem 0.6rem;
+    }
+    .telemetry-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      color: #8B9AA8;
+      font-family: var(--font-mono);
+      display: block;
+    }
+    .telemetry-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .channel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 0.9rem;
+      margin-bottom: 0.85rem;
+    }
+    .channel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--line-subtle);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .io-flow-arrow {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin: 0.35rem 0;
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 01 · Niveau 1: Basis Input & Output</span>
+        <h1>De Slimme Kamer: Sensoren & Actuatoren</h1>
+        <p>Elk smarthome begint bij <strong>meten (input)</strong>, een <strong>drempelwaarde</strong> bepalen op de controller en <strong>schakelen (output)</strong>. Kies per kamer de juiste hardware en test je ontwerp in een 24-uurs simulatie.</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btn-theory-g1">📖 Spiekbriefje</button>
+        <div class="level-selector-bar" id="g1-level-tabs"></div>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Live Kamer & Simulatie -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot green" id="g1-sim-led"></span>
+              <span id="g1-room-name">KAMER 01</span>
+            </span>
+            <span id="g1-clock-readout" style="color:#FBBF24;">KLOK: 08:00 (GEREED)</span>
+          </div>
+
+          <div class="telemetry-strip" id="g1-telemetry"></div>
+
+          <div style="padding:1rem;">
+            <svg id="g1-room-svg" viewBox="0 0 600 280" width="100%" style="display:block;background:#11171D;border-radius:10px;border:1px solid #2A3542;"></svg>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:1rem;">
+          <div class="panel-header">
+            <span class="panel-title">📟 Controller I/O Event-Log</span>
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-muted);" id="g1-sim-progress">Wacht op testrun...</span>
+          </div>
+          <div class="panel-body" style="padding:0.8rem;">
+            <div class="event-log" id="g1-event-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Opdracht & Klemmenstrook Configuratie -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">🔧 DIN-Rail Controller Configuratie</span>
+          <button type="button" class="btn btn-sm" id="btn-hint-g1">💡 Hint</button>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box">
+            <div class="mission-label" id="g1-mission-kicker">OPDRACHT</div>
+            <div class="mission-text" id="g1-mission-desc"></div>
+          </div>
+
+          <div id="g1-channels-container"></div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" id="btn-run-sim-g1" style="flex:1;">
+              ▶ Test Kamer (24u Simulatie)
+            </button>
+            <button type="button" class="btn" id="btn-reset-g1">Reset</button>
+          </div>
+
+          <div class="feedback-banner" id="g1-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 01 van 05 · Smarthome Builder · <a href="./protocollen.html" style="text-decoration:underline;">Volgende game: Signaal & Mesh →</a>
+  </footer>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/game1-sensoren.js"></script>
+</body>
+</html>

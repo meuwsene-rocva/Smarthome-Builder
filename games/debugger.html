@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 04: Bug Jager (Systeemstoringen & Loops) — Smarthome Builder</title>
+  <meta name="description" content="Game 04 van Smarthome Builder: spoor feedback-loops, race conditions, kapotte mesh-routes en cloud-storingen op in een live smarthome event-bus." />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .active-rules-box {
+      display: grid;
+      gap: 0.45rem;
+      padding: 0.75rem 1rem;
+      background: #141B22;
+      border-top: 1px solid var(--line-dark);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    .code-rule {
+      background: #1C252E;
+      border: 1px solid #2E3D4D;
+      padding: 0.45rem 0.65rem;
+      border-radius: 6px;
+      color: #E2E8F0;
+    }
+    .poke-bar {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      padding: 0.65rem 1rem;
+      background: #11171D;
+      border-top: 1px solid var(--line-dark);
+      align-items: center;
+    }
+    .radio-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.6rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      margin-bottom: 0.5rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .radio-option:hover {
+      background: var(--bg-module);
+    }
+    .radio-option input {
+      margin-top: 0.22rem;
+      accent-color: var(--accent-orange);
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 04 · Niveau 4: Systeeminteracties, Loops & Cloud-risico's</span>
+        <h1>Bug Jager: Chaos in het Smarthome!</h1>
+        <p>Zodra een smarthome groeit, gaan losse regels en apparaten elkaar op onverwachte manieren beïnvloeden. Bestudeer het live huis en de <strong>Event-Bus Monitor</strong>, vind de oorzaak en pas een structurele fix toe.</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btn-theory-g4">📖 Spiekbriefje</button>
+        <div class="level-selector-bar" id="g4-level-tabs"></div>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Live Gestoord Huis + Event-Bus -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot red" id="g4-sys-led"></span>
+              <span id="g4-case-title">STORING 01</span>
+            </span>
+            <span id="g4-live-badge" style="color:#F87171;">STATUS: SYSTEEMFOUT ACTIEF</span>
+          </div>
+
+          <div style="padding:1rem;">
+            <svg id="g4-house-svg" viewBox="0 0 600 245" width="100%" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
+          </div>
+
+          <div class="active-rules-box" id="g4-rules-code"></div>
+
+          <div class="poke-bar">
+            <span class="mono" style="font-size:0.73rem;color:#94A3B8;">Interactief testen:</span>
+            <button type="button" class="btn btn-sm btn-dark" id="btn-pause-bus">⏸ Pauzeer Log</button>
+            <button type="button" class="btn btn-sm btn-dark" id="btn-poke-action">🔍 Test Actie</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:1rem;">
+          <div class="panel-header">
+            <span class="panel-title">📡 Live MQTT / Systeem Event-Bus</span>
+            <span class="mono" style="font-size:0.74rem;color:var(--ink-muted);" id="g4-bus-rate">Live stream actief</span>
+          </div>
+          <div class="panel-body" style="padding:0.8rem;">
+            <div class="event-log" id="g4-event-log"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Diagnose & Structurele Patch -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">🛠️ Storingsrapport & Systeem-Fix</span>
+          <button type="button" class="btn btn-sm" id="btn-hint-g4">💡 Hint</button>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box">
+            <div class="mission-label" id="g4-klacht-kicker">KLANTKLACHT</div>
+            <div class="mission-text" id="g4-klacht-desc"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Stap 1 · Wat is de technische hoofdoorzaak (Root Cause)?</span></div>
+            <div id="g4-cause-options"></div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Stap 2 · Welke structurele ingreep lost dit blijvend op?</span></div>
+            <div id="g4-fix-options"></div>
+          </div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" id="btn-apply-fix-g4" style="flex:1;">
+              🔧 Pas Fix Toe & Verifieer Systeem
+            </button>
+            <button type="button" class="btn" id="btn-reset-g4">Reset</button>
+          </div>
+
+          <div class="feedback-banner" id="g4-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 04 van 05 · Smarthome Builder · <a href="./energie.html" style="text-decoration:underline;">Laatste game: De 3×25A Energie Architect →</a>
+  </footer>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/game4-debugger.js"></script>
+</body>
+</html>

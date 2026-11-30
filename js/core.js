@@ -1,0 +1,460 @@
+/* ==========================================================================
+   SMARTHOME BUILDER — Core State, Audio Synthesizer & Shared UI
+   ========================================================================== */
+
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'smarthome_builder_progress_v1';
+
+  const GAMES_META = [
+    {
+      id: 'sensoren',
+      num: '01',
+      shortTitle: 'Sensoren',
+      title: 'De Slimme Kamer: Sensoren & Actuatoren',
+      complexity: 'Niveau 1 · Basis I/O',
+      file: 'games/sensoren.html',
+      totalLevels: 4,
+      description: 'Leer het verschil tussen meten (sensoren) en schakelen (actuatoren). Koppel de juiste input en drempelwaarde aan de juiste output in vier kamers.',
+      concepts: ['Sensor vs Actuator', 'Analoog & Digitaal', 'Drempelwaarden (Lux, °C, %RV, CO₂)', 'Controller I/O']
+    },
+    {
+      id: 'protocollen',
+      num: '02',
+      shortTitle: 'Mesh & Signaal',
+      title: 'Signaal & Mesh: De Protocollen-Puzzel',
+      complexity: 'Niveau 2 · Netwerk & RF',
+      file: 'games/protocollen.html',
+      totalLevels: 4,
+      description: 'Waarom kan niet alles op Wi-Fi? Bouw een stabiel netwerk door betonnen muren heen met Zigbee/Thread mesh-routers, Wi-Fi, BLE en PoE zonder lege batterijen.',
+      concepts: ['Wi-Fi vs Zigbee/Thread vs PoE', 'Mesh Routers (230V) vs End-Devices', 'Muurdemping (dBm)', '2.4 GHz Interferentie']
+    },
+    {
+      id: 'logica',
+      num: '03',
+      shortTitle: 'Logica Lab',
+      title: 'Logica Lab: Triggers, Condities & Timers',
+      complexity: 'Niveau 3 · Automatisering',
+      file: 'games/logica.html',
+      totalLevels: 4,
+      description: 'Een simpele "ALS beweging DAN licht aan" faalt zodra iemand stilzit op de bank. Bouw waterdichte regels met EN/OF/NIET-poorten, nalooptijden en hysterese.',
+      concepts: ['Trigger (Event) vs Conditie (State)', 'EN / OF / NIET Logica', 'Nalooptijd (Delay)', 'Hysterese & Anti-klapperen']
+    },
+    {
+      id: 'debugger',
+      num: '04',
+      shortTitle: 'Bug Jager',
+      title: 'Bug Jager: Chaos in het Smarthome',
+      complexity: 'Niveau 4 · Systeemstoringen',
+      file: 'games/debugger.html',
+      totalLevels: 4,
+      description: 'Lampen knipperen als een disco, verwarming en airco vechten tegen elkaar en de cloud ligt plat. Speur in de Event-Bus naar race conditions en ontwerp-fouten.',
+      concepts: ['Infinite Loops & Race Conditions', 'Cloud vs Lokaal (Latency/Outage)', 'Slimme Lamp achter Domme Schakelaar', 'Deadband / Conflicten']
+    },
+    {
+      id: 'energie',
+      num: '05',
+      shortTitle: 'Energie Architect',
+      title: 'Meesterproef: De 3×25A Energie Architect',
+      complexity: 'Niveau 5 · Systeemintegratie',
+      file: 'games/energie.html',
+      totalLevels: 4,
+      description: 'Voorkom dat om 18:00 de hoofdzekering klapt! Regisseer zonnepanelen, warmtepomp, EV-laadpaal, thuisbatterij en dynamische stroomprijzen via de P1-meter.',
+      concepts: ['Dynamic Load Balancing (P1)', 'Hoofdzekering & Piekbelasting', 'Zelfconsumptie & Thuisbatterij', 'Fail-safe Prioriteiten']
+    }
+  ];
+
+  function defaultState() {
+    const games = {};
+    GAMES_META.forEach((g) => {
+      games[g.id] = {
+        completedLevels: [],
+        stars: 0
+      };
+    });
+    return {
+      studentName: '',
+      soundMuted: false,
+      games
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return defaultState();
+      const parsed = JSON.parse(raw);
+      const base = defaultState();
+      base.studentName = typeof parsed.studentName === 'string' ? parsed.studentName : '';
+      base.soundMuted = Boolean(parsed.soundMuted);
+      if (parsed.games && typeof parsed.games === 'object') {
+        GAMES_META.forEach((g) => {
+          const saved = parsed.games[g.id];
+          if (saved) {
+            base.games[g.id] = {
+              completedLevels: Array.isArray(saved.completedLevels) ? saved.completedLevels : [],
+              stars: Number(saved.stars) || 0
+            };
+          }
+        });
+      }
+      return base;
+    } catch (_) {
+      return defaultState();
+    }
+  }
+
+  function saveState(state) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (_) {
+      // Ignore storage quota errors in private browsing
+    }
+  }
+
+  let state = loadState();
+
+  /* --------------------------------------------------------------------------
+     Web Audio Synthesizer (Tactile Hardware & Relay Sounds — Zero Assets)
+     -------------------------------------------------------------------------- */
+  let audioCtx = null;
+
+  function getAudioCtx() {
+    if (state.soundMuted) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  const SHAudio = {
+    click() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(950, now);
+      osc.frequency.exponentialRampToValueAtTime(240, now + 0.035);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    },
+
+    connect() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [520, 780].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+        gain.gain.setValueAtTime(0.1, now + idx * 0.055);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.09);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.055);
+        osc.stop(now + idx * 0.055 + 0.1);
+      });
+    },
+
+    success() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        const t = now + idx * 0.075;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.13, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      });
+    },
+
+    error() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(190, now);
+      osc.frequency.linearRampToValueAtTime(135, now + 0.22);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.26);
+    },
+
+    trip() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(42, now + 0.38);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.42);
+    }
+  };
+
+  /* --------------------------------------------------------------------------
+     Progress Calculation & API
+     -------------------------------------------------------------------------- */
+  function getTotalStars() {
+    return GAMES_META.reduce((sum, g) => sum + (state.games[g.id]?.stars || 0), 0);
+  }
+
+  function getTotalCompletedLevels() {
+    return GAMES_META.reduce((sum, g) => sum + (state.games[g.id]?.completedLevels.length || 0), 0);
+  }
+
+  function getMaxLevels() {
+    return GAMES_META.reduce((sum, g) => sum + g.totalLevels, 0);
+  }
+
+  function getRankTitle() {
+    const done = getTotalCompletedLevels();
+    if (done >= 20) return 'Meester Smarthome Architect';
+    if (done >= 15) return 'Senior Domotica Engineer';
+    if (done >= 10) return 'Systeem Integrator';
+    if (done >= 5) return 'Netwerk & Sensor Monteur';
+    if (done >= 1) return 'Junior Installateur';
+    return 'Leerling Installateur';
+  }
+
+  function completeLevel(gameId, levelIndex, hintUsed) {
+    state = loadState();
+    const gState = state.games[gameId];
+    if (!gState) return;
+    if (!gState.completedLevels.includes(levelIndex)) {
+      gState.completedLevels.push(levelIndex);
+      gState.completedLevels.sort((a, b) => a - b);
+    }
+    const meta = GAMES_META.find((m) => m.id === gameId);
+    const ratio = gState.completedLevels.length / (meta ? meta.totalLevels : 4);
+    let earnedStars = 0;
+    if (ratio >= 1) earnedStars = hintUsed ? 2 : 3;
+    else if (ratio >= 0.5) earnedStars = 2;
+    else if (ratio > 0) earnedStars = 1;
+
+    if (earnedStars > gState.stars) {
+      gState.stars = earnedStars;
+    }
+    saveState(state);
+    SHAudio.success();
+    updateTopbarStats();
+  }
+
+  function setStudentName(name) {
+    state = loadState();
+    state.studentName = String(name || '').trim().slice(0, 48);
+    saveState(state);
+  }
+
+  function toggleMute() {
+    state = loadState();
+    state.soundMuted = !state.soundMuted;
+    saveState(state);
+    if (!state.soundMuted) SHAudio.click();
+    return state.soundMuted;
+  }
+
+  function resetAllProgress() {
+    state = defaultState();
+    saveState(state);
+    updateTopbarStats();
+  }
+
+  /* --------------------------------------------------------------------------
+     Shared Topbar & Modals
+     -------------------------------------------------------------------------- */
+  function renderTopbar(activeGameId, isSubfolder) {
+    const host = document.getElementById('topbar-host');
+    if (!host) return;
+    state = loadState();
+
+    const prefix = isSubfolder ? '../' : './';
+    const navItemsHtml = GAMES_META.map((g) => {
+      const gState = state.games[g.id];
+      const isDone = gState && gState.completedLevels.length >= g.totalLevels;
+      const isActive = g.id === activeGameId;
+      const href = prefix + g.file;
+      return `
+        <a href="${href}" class="nav-step ${isActive ? 'active' : ''}" id="nav-game-${g.id}">
+          <span class="step-num">${g.num}</span>
+          <span>${g.shortTitle}</span>
+          ${isDone ? '<span class="step-done-dot" title="Voltooid"></span>' : ''}
+        </a>
+      `;
+    }).join('');
+
+    host.innerHTML = `
+      <header class="topbar">
+        <div class="topbar-inner">
+          <a href="${prefix}index.html" class="brand-link" id="brand-home-link">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10.5L12 3l9 7.5"/>
+                <path d="M5 9.5V20h14V9.5"/>
+                <circle cx="12" cy="14" r="2.5"/>
+              </svg>
+            </span>
+            <span>
+              Smarthome Builder
+              <span class="brand-sub">Interactief Domotica Lab</span>
+            </span>
+          </a>
+
+          <nav class="game-nav-strip" aria-label="Games navigatie">
+            <a href="${prefix}index.html" class="nav-step ${activeGameId === 'hub' ? 'active' : ''}" id="nav-hub">
+              Leerpad
+            </a>
+            ${navItemsHtml}
+          </nav>
+
+          <div class="topbar-controls">
+            <div class="xp-readout" id="topbar-xp-readout" title="Behaalde sterren & voortgang">
+              <span class="xp-stars">★</span>
+              <span id="topbar-stars-val">${getTotalStars()}/15</span>
+              <span style="opacity:0.4">|</span>
+              <span id="topbar-levels-val">${getTotalCompletedLevels()}/${getMaxLevels()}</span>
+            </div>
+            <button type="button" class="btn btn-icon" id="btn-sound-toggle" title="Geluid aan/uit" aria-label="Geluid aan of uit zetten">
+              ${state.soundMuted ? '🔇' : '🔊'}
+            </button>
+          </div>
+        </div>
+      </header>
+    `;
+
+    const soundBtn = document.getElementById('btn-sound-toggle');
+    if (soundBtn) {
+      soundBtn.addEventListener('click', () => {
+        const muted = toggleMute();
+        soundBtn.textContent = muted ? '🔇' : '🔊';
+      });
+    }
+  }
+
+  function updateTopbarStats() {
+    const starsEl = document.getElementById('topbar-stars-val');
+    const levelsEl = document.getElementById('topbar-levels-val');
+    if (starsEl) starsEl.textContent = `${getTotalStars()}/15`;
+    if (levelsEl) levelsEl.textContent = `${getTotalCompletedLevels()}/${getMaxLevels()}`;
+  }
+
+  function ensureModalHost() {
+    let backdrop = document.getElementById('sh-global-modal');
+    if (!backdrop) {
+      backdrop = document.createElement('div');
+      backdrop.id = 'sh-global-modal';
+      backdrop.className = 'modal-backdrop';
+      backdrop.setAttribute('role', 'dialog');
+      backdrop.setAttribute('aria-modal', 'true');
+      document.body.appendChild(backdrop);
+      backdrop.addEventListener('click', (e) => {
+        if (e.target === backdrop) backdrop.classList.remove('open');
+      });
+    }
+    return backdrop;
+  }
+
+  function showDebriefModal(opts) {
+    const backdrop = ensureModalHost();
+    backdrop.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-kicker">${opts.kicker || 'Missie Geslaagd'}</div>
+        <h2>${opts.title}</h2>
+        <div style="font-size:0.94rem;color:var(--ink-secondary);">${opts.bodyHtml || ''}</div>
+        ${opts.lessonHtml ? `<div class="modal-lesson-box"><strong>💡 Wat je hier leert over smarthome-complexiteit:</strong><br>${opts.lessonHtml}</div>` : ''}
+        <div class="modal-actions">
+          <button type="button" class="btn" id="modal-btn-close">Blijf op dit level</button>
+          ${opts.nextLabel ? `<button type="button" class="btn btn-primary" id="modal-btn-next">${opts.nextLabel}</button>` : ''}
+        </div>
+      </div>
+    `;
+    backdrop.classList.add('open');
+
+    document.getElementById('modal-btn-close').addEventListener('click', () => {
+      SHAudio.click();
+      backdrop.classList.remove('open');
+    });
+
+    const nextBtn = document.getElementById('modal-btn-next');
+    if (nextBtn && opts.onNext) {
+      nextBtn.addEventListener('click', () => {
+        SHAudio.click();
+        backdrop.classList.remove('open');
+        opts.onNext();
+      });
+    }
+  }
+
+  function showTheoryModal(title, items) {
+    SHAudio.click();
+    const backdrop = ensureModalHost();
+    const listHtml = items.map((item) => `
+      <div class="theory-item">
+        <h4>${item.term}</h4>
+        <p>${item.desc}</p>
+      </div>
+    `).join('');
+
+    backdrop.innerHTML = `
+      <div class="modal-card">
+        <div class="modal-kicker">Spiekbriefje & Vakbegrippen</div>
+        <h2>${title}</h2>
+        <div class="theory-grid">${listHtml}</div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="modal-theory-ok">Begrepen</button>
+        </div>
+      </div>
+    `;
+    backdrop.classList.add('open');
+    document.getElementById('modal-theory-ok').addEventListener('click', () => {
+      SHAudio.click();
+      backdrop.classList.remove('open');
+    });
+  }
+
+  window.SHCore = {
+    GAMES_META,
+    SHAudio,
+    getState: () => loadState(),
+    completeLevel,
+    setStudentName,
+    resetAllProgress,
+    getTotalStars,
+    getTotalCompletedLevels,
+    getMaxLevels,
+    getRankTitle,
+    renderTopbar,
+    showDebriefModal,
+    showTheoryModal
+  };
+})();

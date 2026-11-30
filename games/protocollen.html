@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 02: Signaal & Mesh Protocollen — Smarthome Builder</title>
+  <meta name="description" content="Game 02 van Smarthome Builder: bouw een betrouwbaar draadloos en bekabeld smarthome-netwerk met Zigbee/Thread mesh, Wi-Fi en PoE." />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    .rf-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      background: #141B22;
+      border-bottom: 1px solid var(--line-dark);
+    }
+    .rf-stat {
+      background: #1C252E;
+      border: 1px solid #2C3947;
+      border-radius: 6px;
+      padding: 0.42rem 0.65rem;
+    }
+    .rf-stat-label {
+      font-size: 0.66rem;
+      text-transform: uppercase;
+      color: #8B9AA8;
+      font-family: var(--font-mono);
+      display: block;
+    }
+    .rf-stat-val {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #F8FAFC;
+    }
+    .endpoint-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      padding: 0.75rem 0.85rem;
+      margin-bottom: 0.65rem;
+    }
+    .endpoint-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.4rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .rssi-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 0.14rem 0.45rem;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+    .rssi-pill.ok { background: var(--signal-green-soft); color: #14532D; }
+    .rssi-pill.bad { background: var(--signal-red-soft); color: #7F1D1D; }
+    .socket-legend {
+      display: flex;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+      padding: 0.6rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: #94A3B8;
+      background: #12181E;
+      border-top: 1px solid var(--line-dark);
+    }
+    .svg-clickable {
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 02 · Niveau 2: Netwerk, Bereik & Protocollen</span>
+        <h1>Signaal & Mesh: De Protocollen-Puzzel</h1>
+        <p>Eén kamer werkt altijd, maar een heel huis heeft <strong>gewapend beton</strong>, <strong>knoopcelbatterijen</strong>, <strong>4K-camera's</strong> en <strong>2.4 GHz storing</strong>. Kies het juiste protocol en klik op stopcontacten op de plattegrond om Mesh-routers te plaatsen.</p>
+      </div>
+      <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="btn" id="btn-theory-g2">📖 Spiekbriefje</button>
+        <div class="level-selector-bar" id="g2-level-tabs"></div>
+      </div>
+    </div>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Interactieve Plattegrond met Live Signaalpaden -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot green" id="g2-net-led"></span>
+              <span id="g2-house-title">HUIS 01</span>
+            </span>
+            <span id="g2-budget-top" style="color:#FBBF24;">BUDGET: €0 / €100</span>
+          </div>
+
+          <div class="rf-stats-bar" id="g2-rf-stats"></div>
+
+          <div style="padding:1rem;">
+            <svg id="g2-floorplan-svg" viewBox="0 0 640 360" width="100%" style="display:block;background:#0F151B;border-radius:10px;border:1px solid #2A3542;"></svg>
+          </div>
+
+          <div class="socket-legend">
+            <span>⚡ <strong>Tip:</strong> Klik op een rond stopcontact <strong>[S1, S2...]</strong> in de plattegrond om daar een Mesh-stekker of Access Point in te prikken!</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Protocolkeuze, Kanaalscheiding & Validatie -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">📡 Netwerk-Architectuur</span>
+          <button type="button" class="btn btn-sm" id="btn-hint-g2">💡 Hint</button>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box">
+            <div class="mission-label" id="g2-mission-kicker">OPDRACHT</div>
+            <div class="mission-text" id="g2-mission-desc"></div>
+          </div>
+
+          <!-- Optionele 2.4GHz Kanaalkiezer (zichtbaar in Huis 4) -->
+          <div id="g2-spectrum-box" style="display:none;margin-bottom:0.9rem;padding:0.8rem;background:var(--signal-amber-soft);border:1px solid #FCD34D;border-radius:var(--radius-md);">
+            <div style="font-weight:700;font-size:0.83rem;margin-bottom:0.45rem;color:#78350F;">
+              📶 2.4 GHz Frequentie-planning (Buren + Huis Wi-Fi staat vast op Wi-Fi Kanaal 11!)
+            </div>
+            <label class="control-label" for="g2-zigbee-channel" style="color:#78350F;">Kies Zigbee Kanaal op de Hub:</label>
+            <select class="hw-select" id="g2-zigbee-channel">
+              <option value="24">Zigbee Kanaal 24 (2470 MHz — overlapt met Wi-Fi Ch 11!)</option>
+              <option value="25">Zigbee Kanaal 25 (2475 MHz — dicht bij Wi-Fi Ch 11 + magnetron!)</option>
+              <option value="15">Zigbee Kanaal 15 (2425 MHz — vrij spectrum tussen Wi-Fi 1 & 6)</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom:0.5rem;font-family:var(--font-mono);font-size:0.73rem;font-weight:700;text-transform:uppercase;color:var(--ink-muted);">
+            1. Kies wat je in lege stopcontacten plaatst (klik daarna op S1/S2 op de kaart):
+          </div>
+          <div class="device-palette" id="g2-tool-palette" style="margin-bottom:1rem;"></div>
+
+          <div style="margin-bottom:0.5rem;font-family:var(--font-mono);font-size:0.73rem;font-weight:700;text-transform:uppercase;color:var(--ink-muted);">
+            2. Stel per eindapparaat het juiste protocol in:
+          </div>
+          <div id="g2-endpoints-list"></div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:1rem;">
+            <button type="button" class="btn btn-primary" id="btn-verify-g2" style="flex:1;">
+              ✓ Controleer Netwerk & Stabiliteit
+            </button>
+            <button type="button" class="btn" id="btn-reset-g2">Reset</button>
+          </div>
+
+          <div class="feedback-banner" id="g2-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 02 van 05 · Smarthome Builder · <a href="./logica.html" style="text-decoration:underline;">Volgende game: Logica Lab →</a>
+  </footer>
+
+  <script src="../js/core.js"></script>
+  <script src="../js/game2-protocollen.js"></script>
+</body>
+</html>
