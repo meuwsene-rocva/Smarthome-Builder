@@ -361,12 +361,25 @@
     if (!host) return;
     state = loadState();
 
+    const isEmbedded = (function () {
+      try {
+        return window.self !== window.top || window.location.search.includes('embed=1');
+      } catch (_) {
+        return true;
+      }
+    })();
+
+    if (isEmbedded) {
+      document.body.classList.add('is-embedded');
+    }
+
+    const querySuffix = window.location.search.includes('embed=1') ? '?embed=1' : '';
     const prefix = isSubfolder ? '../' : './';
     const navItemsHtml = GAMES_META.map((g) => {
       const gState = state.games[g.id];
       const isDone = gState && gState.completedLevels.length >= g.totalLevels;
       const isActive = g.id === activeGameId;
-      const href = prefix + g.file;
+      const href = prefix + g.file + querySuffix;
       return `
         <a href="${href}" class="nav-step ${isActive ? 'active' : ''}" id="nav-game-${g.id}">
           <span class="step-num">${g.num}</span>
@@ -379,7 +392,7 @@
     host.innerHTML = `
       <header class="topbar">
         <div class="topbar-inner">
-          <a href="${prefix}index.html" class="brand-link" id="brand-home-link">
+          <a href="${prefix}index.html${querySuffix}" class="brand-link" id="brand-home-link">
             <img src="${prefix}assets/mbo-college-westpoort.png" alt="MBO College Westpoort" class="brand-logo-img" />
             <span>
               Smarthome Builder
@@ -388,7 +401,7 @@
           </a>
 
           <nav class="game-nav-strip" aria-label="Games navigatie">
-            <a href="${prefix}index.html" class="nav-step ${activeGameId === 'hub' ? 'active' : ''}" id="nav-hub">
+            <a href="${prefix}index.html${querySuffix}" class="nav-step ${activeGameId === 'hub' ? 'active' : ''}" id="nav-hub">
               Leerpad
             </a>
             ${navItemsHtml}
@@ -407,6 +420,9 @@
             <button type="button" class="btn btn-icon" id="btn-sound-toggle" title="Geluid aan/uit" aria-label="Geluid aan of uit zetten">
               ${state.soundMuted ? '🔇' : '🔊'}
             </button>
+            <button type="button" class="btn btn-icon" id="btn-fullscreen-toggle" title="Volledig scherm / nieuw tabblad" aria-label="Volledig scherm">
+              ⛶
+            </button>
           </div>
         </div>
       </header>
@@ -417,6 +433,22 @@
       soundBtn.addEventListener('click', () => {
         const muted = toggleMute();
         soundBtn.textContent = muted ? '🔇' : '🔊';
+      });
+    }
+
+    const fsBtn = document.getElementById('btn-fullscreen-toggle');
+    if (fsBtn) {
+      fsBtn.addEventListener('click', () => {
+        SHAudio.click();
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        } else if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {
+            window.open(window.location.href.replace('?embed=1', ''), '_blank', 'noopener');
+          });
+        } else {
+          window.open(window.location.href.replace('?embed=1', ''), '_blank', 'noopener');
+        }
       });
     }
   }

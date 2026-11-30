@@ -1260,3 +1260,12 @@ code, .mono {
     animation: none !important;
   }
 }
+
+/* Embedded LMS / Iframe Mode (?embed=1 or inside iframe) */
+body.is-embedded .container {
+  padding: 0.9rem 0.9rem 1.25rem;
+}
+
+body.is-embedded .site-footer {
+  display: none;
+}
