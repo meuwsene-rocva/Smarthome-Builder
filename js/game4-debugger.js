@@ -289,6 +289,7 @@
   }
 
   function stepSimulation() {
+    if (document.hidden) return; // Zero CPU usage when tab is in background!
     tick++;
     renderCaseSvg();
 
@@ -371,6 +372,8 @@
     fb.innerHTML = html;
   }
 
+  let wrongDiagnoses = 0;
+
   function applyAndVerifyFix() {
     const c = CASES[currentCaseIdx];
     if (!selectedCause || !selectedFix) {
@@ -380,12 +383,14 @@
     }
 
     if (selectedCause !== c.correctCause) {
+      wrongDiagnoses++;
       SHCore.SHAudio.error();
       setFeedback('error', '<strong>Diagnose (Stap 1) klopt nog niet!</strong> Bestudeer de berichten in de Live Event-Bus en gebruik de testknop onder het huis om te zien wat de sensoren precies doen.');
       return;
     }
 
     if (selectedFix !== c.correctFix) {
+      wrongDiagnoses++;
       SHCore.SHAudio.error();
       setFeedback('error', '<strong>Je hebt de juiste oorzaak gevonden, maar je gekozen oplossing (Stap 2) is een schijnoplossing of gevaarlijk!</strong> Kies een echte technische oplossing.');
       return;
@@ -393,6 +398,7 @@
 
     // Success!
     isPatched = true;
+    const sharpBonus = wrongDiagnoses === 0 && !hintUsedThisLevel;
     document.getElementById('g4-sys-led').className = 'led-dot green';
     const badge = document.getElementById('g4-live-badge');
     badge.textContent = 'STATUS: GEPATCHT & STABIEL ✓';
@@ -401,8 +407,8 @@
     renderCaseSvg();
     appendBus('ok', 'PATCH/APPLIED', 'Nieuwe systeemconfiguratie geladen — storing verholpen!');
 
-    setFeedback('success', '<strong>✓ Storing blijvend opgelost! Kijk links hoe de Event-Bus en het huis direct tot rust komen.</strong>');
-    SHCore.completeLevel('debugger', currentCaseIdx, hintUsedThisLevel);
+    setFeedback('success', `<strong>✓ Storing blijvend opgelost! ${sharpBonus ? '(+50 XP Scherpe Diagnose Bonus!)' : ''}</strong>`);
+    SHCore.completeLevel('debugger', currentCaseIdx, { hintUsed: hintUsedThisLevel, bonus: sharpBonus });
     renderTabs();
 
     const isLast = currentCaseIdx >= CASES.length - 1;
@@ -431,6 +437,7 @@
     busPaused = false;
     selectedCause = '';
     selectedFix = '';
+    wrongDiagnoses = 0;
     tick = 0;
 
     document.getElementById('g4-case-title').textContent = c.title;

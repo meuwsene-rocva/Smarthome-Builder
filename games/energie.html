@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Game 05: De 3×25A Energie Architect — MBO College Westpoort</title>
   <meta name="description" content="Game 05 van Smarthome Builder (MBO College Westpoort): regisseer zonnepanelen, EV-laadpaal, warmtepomp, thuisbatterij en P1 load-balancing zonder dat de hoofdzekering klapt." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
   <link rel="icon" type="image/png" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/main.css" />
   <style>
@@ -34,6 +37,30 @@
       font-size: 0.92rem;
       font-weight: 700;
       color: #F8FAFC;
+    }
+    .tariff-strip {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 0.35rem;
+      margin: 0 1rem 0.75rem;
+    }
+    @media (max-width: 640px) {
+      .tariff-strip { grid-template-columns: repeat(3, 1fr); }
+    }
+    .tariff-slot {
+      background: #141C24;
+      border: 1px solid #293643;
+      border-radius: 6px;
+      padding: 0.35rem 0.45rem;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      text-align: center;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .tariff-slot.active {
+      background: #1E2D3D;
+      border-color: #38BDF8;
+      box-shadow: 0 0 0 1px #38BDF8;
     }
     .breaker-meter {
       margin: 0 1rem 0.8rem;
@@ -107,6 +134,8 @@
             <svg id="g5-grid-svg" viewBox="0 0 620 225" width="100%" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
           </div>
 
+          <div class="tariff-strip" id="g5-tariff-strip"></div>
+
           <div class="breaker-meter">
             <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:0.75rem;">
               <span id="g5-breaker-label">BELASTING HOOFDZEKERING: 0.0 kW</span>
@@ -115,6 +144,11 @@
             <div class="breaker-bar-bg">
               <div class="breaker-bar-fill" id="g5-breaker-fill"></div>
             </div>
+          </div>
+
+          <div class="sandbox-bar">
+            <span style="color:#94A3B8;">24u Dagprofiel met dynamische EPEX-uurtarieven</span>
+            <button type="button" class="sandbox-chip" id="btn-speed-g5">⏩ Snelheid: 1×</button>
           </div>
         </div>
 

@@ -342,6 +342,8 @@
   let ruleCfg = {};
   let lastResults = null;
   let hintUsedThisLevel = false;
+  let attemptsThisLevel = 0;
+  let isTesting = false;
 
   function cloneDefaults(def) {
     return {
@@ -368,6 +370,7 @@
 
     container.querySelectorAll('.level-tab').forEach((btn) => {
       btn.addEventListener('click', () => {
+        if (isTesting) return;
         SHCore.SHAudio.click();
         currentIdx = Number(btn.dataset.idx);
         hintUsedThisLevel = false;
@@ -380,14 +383,15 @@
     const ch = CHALLENGES[currentIdx];
     const s = ch.schema;
 
-    // Trigger summary text
     let trigText = '';
+    let hasTrig = true;
     if (s.triggerType === 'select') {
       const found = s.triggers.find((t) => t.id === ruleCfg.trigger);
       trigText = found ? found.text : '—';
     } else {
       const names = s.triggers.filter((t) => ruleCfg.multiTriggers.includes(t.id)).map((t) => t.text);
-      trigText = names.length ? names.join('  OF  ') : '(Geen geselecteerd!)';
+      hasTrig = names.length > 0;
+      trigText = hasTrig ? names.join('  OF  ') : '(Geen geselecteerd!)';
     }
 
     const activeConds = s.conditions.filter((c) => ruleCfg.conds.includes(c.id)).map((c) => c.text);
@@ -399,11 +403,11 @@
 
     document.getElementById('g3-flow-preview').innerHTML = `
       <div class="flow-node">
-        <span class="flow-node-tag trig">⚡ STAP 1 · TRIGGER / STARTVOORWAARDE</span>
+        <span class="flow-node-tag trig">⚡ STAP 1 · TRIGGER <span class="gate-pill ${hasTrig ? 'true' : 'false'}">${hasTrig ? 'GEKOPPELD' : 'LEEG'}</span></span>
         <div class="flow-node-val">${trigText}</div>
       </div>
       <div class="flow-node">
-        <span class="flow-node-tag cond">🔀 STAP 2 · CONDITIES (${ruleCfg.gate === 'OR' ? 'OF-POORT' : 'EN-POORT'})</span>
+        <span class="flow-node-tag cond">🔀 STAP 2 · POORT: ${ruleCfg.gate === 'OR' ? 'OF (OR)' : 'EN (AND)'} <span class="gate-pill ${activeConds.length ? 'true' : 'false'}">${activeConds.length} ACTIEF</span></span>
         <div class="flow-node-val">${condText}</div>
       </div>
       <div class="flow-node">
@@ -416,8 +420,9 @@
       </div>
     `;
 
-    const passCount = lastResults ? lastResults.filter((r) => r.ok).length : 0;
-    document.getElementById('g3-pass-counter').textContent = lastResults
+    const evaluatedCount = lastResults ? lastResults.filter(Boolean).length : 0;
+    const passCount = lastResults ? lastResults.filter((r) => r && r.ok).length : 0;
+    document.getElementById('g3-pass-counter').textContent = evaluatedCount > 0
       ? `SCENARIO'S: ${passCount} / ${ch.scenarios.length} GESLAAGD`
       : `SCENARIO'S: NOG NIET GETEST`;
 
@@ -555,23 +560,46 @@
   }
 
   function runTests() {
+    if (isTesting) return;
+    isTesting = true;
+    attemptsThisLevel++;
+    setFeedback('', '');
+
     const ch = CHALLENGES[currentIdx];
-    lastResults = ch.scenarios.map((sc) => sc.evaluate(ruleCfg));
+    const allEvaluated = ch.scenarios.map((sc) => sc.evaluate(ruleCfg));
+    lastResults = new Array(ch.scenarios.length).fill(null);
     renderFlowAndScenarios();
 
-    const failed = lastResults.find((r) => !r.ok);
+    let sIdx = 0;
+    const stepTimer = setInterval(() => {
+      lastResults[sIdx] = allEvaluated[sIdx];
+      if (allEvaluated[sIdx].ok) SHCore.SHAudio.click();
+      else SHCore.SHAudio.error();
+      renderFlowAndScenarios();
+      sIdx++;
+
+      if (sIdx >= ch.scenarios.length) {
+        clearInterval(stepTimer);
+        isTesting = false;
+        finalizeTests(ch, allEvaluated);
+      }
+    }, 135);
+  }
+
+  function finalizeTests(ch, results) {
+    const failed = results.find((r) => !r.ok);
     const led = document.getElementById('g3-led');
 
     if (failed) {
-      SHCore.SHAudio.error();
       led.className = 'led-dot red';
       setFeedback('error', `<strong>Je automatisering faalde op minstens één praktijk-scenario!</strong><br>Bekijk links de rood gemarkeerde scenario's om te zien wat er in huis misging.`);
       return;
     }
 
+    const firstTryBonus = attemptsThisLevel === 1 && !hintUsedThisLevel;
     led.className = 'led-dot green';
-    setFeedback('success', '<strong>✓ Waterdichte logica! Alle 5 praktijk-scenario\'s en edge-cases zijn geslaagd.</strong>');
-    SHCore.completeLevel('logica', currentIdx, hintUsedThisLevel);
+    setFeedback('success', `<strong>✓ Waterdichte logica! Alle 5 praktijk-scenario's zijn geslaagd. ${firstTryBonus ? '(+50 XP Eerste-Poging Bonus!)' : ''}</strong>`);
+    SHCore.completeLevel('logica', currentIdx, { hintUsed: hintUsedThisLevel, bonus: firstTryBonus });
     renderTabs();
 
     const isLast = currentIdx >= CHALLENGES.length - 1;
@@ -597,6 +625,8 @@
     const ch = CHALLENGES[currentIdx];
     ruleCfg = cloneDefaults(ch.defaults);
     lastResults = null;
+    attemptsThisLevel = 0;
+    isTesting = false;
     document.getElementById('g3-challenge-title').textContent = ch.title;
     document.getElementById('g3-mission-kicker').textContent = `OPDRACHT REGEL ${currentIdx + 1} VAN ${CHALLENGES.length}`;
     document.getElementById('g3-mission-desc').textContent = ch.mission;

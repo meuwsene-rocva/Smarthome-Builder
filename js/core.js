@@ -70,7 +70,8 @@
     GAMES_META.forEach((g) => {
       games[g.id] = {
         completedLevels: [],
-        stars: 0
+        stars: 0,
+        levelScores: {}
       };
     });
     return {
@@ -94,7 +95,8 @@
           if (saved) {
             base.games[g.id] = {
               completedLevels: Array.isArray(saved.completedLevels) ? saved.completedLevels : [],
-              stars: Number(saved.stars) || 0
+              stars: Number(saved.stars) || 0,
+              levelScores: (saved.levelScores && typeof saved.levelScores === 'object') ? saved.levelScores : {}
             };
           }
         });
@@ -247,18 +249,74 @@
     return 'Leerling Installateur';
   }
 
-  function completeLevel(gameId, levelIndex, hintUsed) {
+  function getGameXp(gameId) {
+    const gs = state.games[gameId];
+    if (!gs) return 0;
+    const scores = gs.levelScores || {};
+    let sum = 0;
+    gs.completedLevels.forEach((lvlIdx) => {
+      sum += Number(scores[lvlIdx]) || 150;
+    });
+    return sum;
+  }
+
+  function getTotalXp() {
+    state = loadState();
+    return GAMES_META.reduce((sum, g) => sum + getGameXp(g.id), 0);
+  }
+
+  function getVerificationCode() {
+    state = loadState();
+    const raw = `${state.studentName || 'anon'}|${getTotalCompletedLevels()}|${getTotalStars()}|${getTotalXp()}|MCW2026`;
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      hash ^= raw.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    const hex = (hash >>> 0).toString(16).toUpperCase().padStart(8, '0');
+    return `MCW-${hex.slice(0, 4)}-${getTotalCompletedLevels().toString().padStart(2, '0')}`;
+  }
+
+  function showXpToast(text) {
+    const existing = document.getElementById('sh-xp-toast');
+    if (existing) existing.remove();
+    const toast = document.createElement('div');
+    toast.id = 'sh-xp-toast';
+    toast.className = 'xp-toast';
+    toast.innerHTML = `<span style="color:#FBBF24;">⚡</span><span>${text}</span>`;
+    document.body.appendChild(toast);
+    setTimeout(() => {
+      if (toast.parentNode) toast.remove();
+    }, 3200);
+  }
+
+  function completeLevel(gameId, levelIndex, hintOrOpts) {
     state = loadState();
     const gState = state.games[gameId];
     if (!gState) return;
-    if (!gState.completedLevels.includes(levelIndex)) {
+
+    const opts = typeof hintOrOpts === 'object' && hintOrOpts !== null
+      ? hintOrOpts
+      : { hintUsed: Boolean(hintOrOpts), bonus: false };
+
+    const wasAlreadyDone = gState.completedLevels.includes(levelIndex);
+    if (!wasAlreadyDone) {
       gState.completedLevels.push(levelIndex);
       gState.completedLevels.sort((a, b) => a - b);
     }
+
+    // Calculate XP for this mission (100 base + 50 no-hint + 50 efficiency/first-try bonus = max 200 XP)
+    const earnedXp = 100 + (opts.hintUsed ? 0 : 50) + (opts.bonus ? 50 : 0);
+    const prevXp = Number(gState.levelScores?.[levelIndex]) || 0;
+    if (!gState.levelScores) gState.levelScores = {};
+    if (earnedXp > prevXp) {
+      gState.levelScores[levelIndex] = earnedXp;
+    }
+
     const meta = GAMES_META.find((m) => m.id === gameId);
     const ratio = gState.completedLevels.length / (meta ? meta.totalLevels : 4);
     let earnedStars = 0;
-    if (ratio >= 1) earnedStars = hintUsed ? 2 : 3;
+    if (ratio >= 1) earnedStars = opts.hintUsed ? 2 : 3;
     else if (ratio >= 0.5) earnedStars = 2;
     else if (ratio > 0) earnedStars = 1;
 
@@ -268,6 +326,11 @@
     saveState(state);
     SHAudio.success();
     updateTopbarStats();
+
+    const delta = earnedXp - prevXp;
+    if (!wasAlreadyDone || delta > 0) {
+      showXpToast(`+${!wasAlreadyDone ? earnedXp : delta} XP verdiend! (${getRankTitle()})`);
+    }
   }
 
   function setStudentName(name) {
@@ -332,10 +395,13 @@
           </nav>
 
           <div class="topbar-controls">
-            <div class="xp-readout" id="topbar-xp-readout" title="Behaalde sterren & voortgang">
+            <div class="xp-readout" id="topbar-xp-readout" title="XP Score, Sterren & Missies">
+              <span style="color:var(--accent-orange);">⚡</span>
+              <span id="topbar-xp-val">${getTotalXp()} XP</span>
+              <span style="opacity:0.35">|</span>
               <span class="xp-stars">★</span>
               <span id="topbar-stars-val">${getTotalStars()}/15</span>
-              <span style="opacity:0.4">|</span>
+              <span style="opacity:0.35">|</span>
               <span id="topbar-levels-val">${getTotalCompletedLevels()}/${getMaxLevels()}</span>
             </div>
             <button type="button" class="btn btn-icon" id="btn-sound-toggle" title="Geluid aan/uit" aria-label="Geluid aan of uit zetten">
@@ -356,8 +422,10 @@
   }
 
   function updateTopbarStats() {
+    const xpEl = document.getElementById('topbar-xp-val');
     const starsEl = document.getElementById('topbar-stars-val');
     const levelsEl = document.getElementById('topbar-levels-val');
+    if (xpEl) xpEl.textContent = `${getTotalXp()} XP`;
     if (starsEl) starsEl.textContent = `${getTotalStars()}/15`;
     if (levelsEl) levelsEl.textContent = `${getTotalCompletedLevels()}/${getMaxLevels()}`;
   }
@@ -374,6 +442,11 @@
       backdrop.addEventListener('click', (e) => {
         if (e.target === backdrop) backdrop.classList.remove('open');
       });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) {
+          backdrop.classList.remove('open');
+        }
+      });
     }
     return backdrop;
   }
@@ -387,7 +460,7 @@
         <div style="font-size:0.94rem;color:var(--ink-secondary);">${opts.bodyHtml || ''}</div>
         ${opts.lessonHtml ? `<div class="modal-lesson-box"><strong>💡 Wat je hier leert over smarthome-complexiteit:</strong><br>${opts.lessonHtml}</div>` : ''}
         <div class="modal-actions">
-          <button type="button" class="btn" id="modal-btn-close">Blijf op dit level</button>
+          <button type="button" class="btn" id="modal-btn-close">Sluiten</button>
           ${opts.nextLabel ? `<button type="button" class="btn btn-primary" id="modal-btn-next">${opts.nextLabel}</button>` : ''}
         </div>
       </div>
@@ -406,6 +479,7 @@
         backdrop.classList.remove('open');
         opts.onNext();
       });
+      setTimeout(() => nextBtn.focus(), 40);
     }
   }
 
@@ -430,10 +504,12 @@
       </div>
     `;
     backdrop.classList.add('open');
-    document.getElementById('modal-theory-ok').addEventListener('click', () => {
+    const okBtn = document.getElementById('modal-theory-ok');
+    okBtn.addEventListener('click', () => {
       SHAudio.click();
       backdrop.classList.remove('open');
     });
+    setTimeout(() => okBtn.focus(), 40);
   }
 
   window.SHCore = {
@@ -444,6 +520,9 @@
     setStudentName,
     resetAllProgress,
     getTotalStars,
+    getTotalXp,
+    getGameXp,
+    getVerificationCode,
     getTotalCompletedLevels,
     getMaxLevels,
     getRankTitle,

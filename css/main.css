@@ -3,8 +3,6 @@
    Inspired by industrial DIN-rail modules, Braun hardware & floorplan drafting
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
-
 :root {
   /* Architectural Drafting Surfaces */
   --bg-paper: #F4F1EA;
@@ -135,29 +133,29 @@ code, .mono {
 }
 
 .topbar-inner {
-  max-width: 1320px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 0.7rem 1.25rem;
+  padding: 0.65rem 1.15rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.6rem;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
 .brand-logo-img {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 7px;
   object-fit: cover;
   display: block;
@@ -168,17 +166,17 @@ code, .mono {
 .brand-sub {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 500;
   color: var(--ink-muted);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
 .game-nav-strip {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.22rem;
   overflow-x: auto;
   padding: 0.15rem 0;
 }
@@ -186,10 +184,10 @@ code, .mono {
 .nav-step {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.38rem 0.68rem;
+  gap: 0.32rem;
+  padding: 0.35rem 0.55rem;
   border-radius: var(--radius-sm);
-  font-size: 0.82rem;
+  font-size: 0.79rem;
   font-weight: 600;
   color: var(--ink-secondary);
   border: 1px solid transparent;
@@ -1119,5 +1117,146 @@ code, .mono {
     box-shadow: none !important;
     max-width: 100% !important;
     max-height: none !important;
+  }
+}
+
+/* ==========================================================================
+   V2 GAMEPLAY, ACCESSIBILITY & LIVE SIGNAL FLOW OPTIMIZATIONS
+   ========================================================================== */
+
+:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+/* Animated SVG Signal & Power Flow Lines */
+@keyframes signalFlowForward {
+  from { stroke-dashoffset: 24; }
+  to   { stroke-dashoffset: 0; }
+}
+
+@keyframes signalFlowReverse {
+  from { stroke-dashoffset: 0; }
+  to   { stroke-dashoffset: 24; }
+}
+
+@keyframes rfPulse {
+  0%   { opacity: 0.45; transform: scale(0.85); }
+  70%  { opacity: 0.08; transform: scale(1.35); }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+.svg-flow-forward {
+  stroke-dasharray: 7 5;
+  animation: signalFlowForward 0.75s linear infinite;
+}
+
+.svg-flow-reverse {
+  stroke-dasharray: 7 5;
+  animation: signalFlowReverse 0.75s linear infinite;
+}
+
+.svg-rf-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rfPulse 2.2s ease-out infinite;
+  pointer-events: none;
+}
+
+/* Interactive Sandbox Toolbar inside Chassis Stage */
+.sandbox-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  padding: 0.6rem 1rem;
+  background: #121920;
+  border-top: 1px solid var(--line-dark);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+}
+
+.sandbox-chips {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.sandbox-chip {
+  padding: 0.3rem 0.6rem;
+  border-radius: 5px;
+  border: 1px solid #334252;
+  background: #1B2530;
+  color: #CBD5E1;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.sandbox-chip:hover {
+  background: #253342;
+  color: #FFFFFF;
+}
+
+.sandbox-chip.active {
+  background: #14532D;
+  border-color: #4ADE80;
+  color: #FFFFFF;
+}
+
+/* Live Gate Evaluation Pill */
+.gate-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  margin-left: 0.4rem;
+}
+
+.gate-pill.true {
+  background: #14532D;
+  color: #86EFAC;
+}
+
+.gate-pill.false {
+  background: #27323F;
+  color: #94A3B8;
+}
+
+/* XP Floating Toast Notification */
+.xp-toast {
+  position: fixed;
+  bottom: 1.35rem;
+  right: 1.35rem;
+  z-index: 600;
+  background: var(--bg-chassis);
+  color: var(--ink-on-dark);
+  border: 1px solid #374758;
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  animation: toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svg-flow-forward, .svg-flow-reverse, .svg-rf-ring {
+    animation: none !important;
   }
 }

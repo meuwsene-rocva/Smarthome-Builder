@@ -48,6 +48,7 @@
 
     pirWave.setAttribute('opacity', demoState.motion ? '1' : '0.18');
     zigbeeLine.setAttribute('opacity', demoState.motion ? '1' : '0.3');
+    zigbeeLine.setAttribute('class', livingShouldLight ? 'svg-flow-forward' : '');
 
     livingGlow.setAttribute('fill', livingShouldLight ? 'rgba(251, 191, 36, 0.28)' : 'rgba(251, 191, 36, 0)');
     livingBulb.setAttribute('fill', livingShouldLight ? '#FBBF24' : '#334155');
@@ -56,6 +57,7 @@
     cloudBulb.setAttribute('fill', cloudShouldLight ? '#FBBF24' : (demoState.internet ? '#334155' : '#7F1D1D'));
     cloudLine.setAttribute('stroke', demoState.internet ? '#60A5FA' : '#EF4444');
     cloudLine.setAttribute('opacity', demoState.internet ? '0.85' : '0.9');
+    cloudLine.setAttribute('class', cloudShouldLight ? 'svg-flow-forward' : '');
 
     solar.setAttribute('fill', demoState.night ? '#172536' : '#1D4ED8');
     evBolt.setAttribute('fill', demoState.ev ? '#22C55E' : '#475569');
@@ -142,6 +144,9 @@
 
       const chipsHtml = g.concepts.map((c) => `<span class="concept-chip">${c}</span>`).join('');
 
+      const gameXp = SHCore.getGameXp(g.id);
+      const maxGameXp = g.totalLevels * 200;
+
       return `
         <article class="game-row-card ${isComplete ? 'completed' : ''}" id="card-game-${g.id}">
           <div class="game-level-badge">
@@ -152,7 +157,7 @@
           <div>
             <div class="game-card-meta">
               <span class="complexity-tag">${g.complexity}</span>
-              <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${completedCount}/${g.totalLevels} missies</span>
+              <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${completedCount}/${g.totalLevels} missies · ⚡ ${gameXp}/${maxGameXp} XP</span>
             </div>
             <h3>${g.title}</h3>
             <p>${g.description}</p>
@@ -180,7 +185,7 @@
   const resetBtn = document.getElementById('btn-reset-progress');
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
-      if (window.confirm('Weet je zeker dat je alle behaalde levels en sterren wilt wissen?')) {
+      if (window.confirm('Weet je zeker dat je alle behaalde levels, XP en sterren wilt wissen?')) {
         SHCore.resetAllProgress();
         renderProgressAndLadder();
       }
@@ -192,17 +197,20 @@
     certBtn.addEventListener('click', () => {
       SHCore.SHAudio.click();
       const st = SHCore.getState();
-      const student = st.studentName || 'Naamloze Student (vul je naam in op het leerpad)';
+      const student = st.studentName || 'Naamloze Student (vul je naam + klas in)';
       const done = SHCore.getTotalCompletedLevels();
       const stars = SHCore.getTotalStars();
+      const totalXp = SHCore.getTotalXp();
+      const verifyCode = SHCore.getVerificationCode();
       const dateStr = new Date().toLocaleDateString('nl-NL', { day: '2-digit', month: 'long', year: 'numeric' });
 
       const rowsHtml = SHCore.GAMES_META.map((g) => {
         const gs = st.games[g.id] || { completedLevels: [], stars: 0 };
+        const gxp = SHCore.getGameXp(g.id);
         return `
-          <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--line-subtle);font-size:0.86rem;">
+          <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--line-subtle);font-size:0.85rem;">
             <span><strong>Game ${g.num}:</strong> ${g.shortTitle}</span>
-            <span class="mono">${gs.completedLevels.length}/${g.totalLevels} missies · ${'★'.repeat(gs.stars)}${'☆'.repeat(3 - gs.stars)}</span>
+            <span class="mono">${gs.completedLevels.length}/${g.totalLevels} · ⚡ ${gxp} XP · ${'★'.repeat(gs.stars)}${'☆'.repeat(3 - gs.stars)}</span>
           </div>
         `;
       }).join('');
@@ -213,10 +221,11 @@
         bodyHtml: `
           <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.9rem;background:var(--bg-surface);border:1px solid var(--line-strong);border-radius:10px;margin-bottom:0.8rem;">
             <div>
-              <div style="font-size:0.78rem;color:var(--ink-muted);text-transform:uppercase;font-family:var(--font-mono);">Student · MBO College Westpoort</div>
+              <div style="font-size:0.76rem;color:var(--ink-muted);text-transform:uppercase;font-family:var(--font-mono);">Student · MBO College Westpoort · Code: ${verifyCode}</div>
               <div style="font-size:1.15rem;font-weight:700;color:var(--ink-primary);margin:0.2rem 0 0.45rem;">${student.replace(/[<>&]/g, '')}</div>
-              <div style="display:flex;gap:1.25rem;flex-wrap:wrap;font-family:var(--font-mono);font-size:0.8rem;">
+              <div style="display:flex;gap:1.1rem;flex-wrap:wrap;font-family:var(--font-mono);font-size:0.79rem;">
                 <span>Missies: <strong>${done}/20</strong></span>
+                <span>Score: <strong>${totalXp} XP</strong></span>
                 <span>Sterren: <strong>${stars}/15</strong></span>
                 <span>Datum: ${dateStr}</span>
               </div>
@@ -227,7 +236,7 @@
         `,
         lessonHtml: done >= 20
           ? 'Gefeliciteerd! Je hebt alle 5 smarthome-lagen volledig doorgrond: van basis I/O en RF-mesh tot booleaanse logica, race-condition debugging en 3×25A energie-architectuur.'
-          : 'Tip voor inleveren bij je docent: voltooi alle 20 missies voor de rang "Meester Smarthome Architect" en klik op Afdrukken / Opslaan als PDF.',
+          : 'Tip voor inleveren bij je docent: voltooi alle 20 missies zonder hints voor maximale XP en de rang "Meester Smarthome Architect", en sla dit bewijs op als PDF.',
         nextLabel: '🖨️ Afdrukken / PDF',
         onNext: () => window.print()
       });

@@ -362,23 +362,51 @@
       <text x="${(w.x1 + w.x2) / 2 + 6}" y="${(w.y1 + w.y2) / 2}" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9">${w.type}</text>
     `).join('');
 
+    const wallHits = [];
     const linksSvg = analysis.linksToDraw.map((lnk) => {
       let color = '#2DD4BF';
       let dash = '5 4';
+      let flowCls = '';
       if (lnk.proto === 'poe') {
         color = '#60A5FA';
         dash = 'none';
       } else if (lnk.proto === 'wifi') {
         color = lnk.ok ? '#38BDF8' : '#EF4444';
-        dash = '2 4';
+        flowCls = lnk.ok ? 'svg-flow-forward' : '';
       } else if (!lnk.ok) {
         color = '#EF4444';
+      } else {
+        flowCls = 'svg-flow-forward';
       }
-      return `<line x1="${lnk.x1}" y1="${lnk.y1}" x2="${lnk.x2}" y2="${lnk.y2}" stroke="${color}" stroke-width="${lnk.proto === 'zigbee_backbone' ? 3 : 2}" stroke-dasharray="${dash}" opacity="0.9"/>`;
+
+      // Compute exact wall hit markers for wireless links!
+      if (lnk.proto !== 'poe') {
+        lvl.walls.forEach((w) => {
+          if (segmentsIntersect(lnk.x1, lnk.y1, lnk.x2, lnk.y2, w.x1, w.y1, w.x2, w.y2)) {
+            const denom = (lnk.x1 - lnk.x2) * (w.y1 - w.y2) - (lnk.y1 - lnk.y2) * (w.x1 - w.x2);
+            if (Math.abs(denom) > 0.001) {
+              const t = ((lnk.x1 - w.x1) * (w.y1 - w.y2) - (lnk.y1 - w.y1) * (w.x1 - w.x2)) / denom;
+              const ix = lnk.x1 + t * (lnk.x2 - lnk.x1);
+              const iy = lnk.y1 + t * (lnk.y2 - lnk.y1);
+              wallHits.push({ x: ix, y: iy, loss: w.loss, bad: !lnk.ok });
+            }
+          }
+        });
+      }
+
+      return `<line x1="${lnk.x1}" y1="${lnk.y1}" x2="${lnk.x2}" y2="${lnk.y2}" stroke="${color}" stroke-width="${lnk.proto === 'zigbee_backbone' ? 3 : 2.2}" stroke-dasharray="${dash}" class="${flowCls}" opacity="0.92"/>`;
     }).join('');
+
+    const wallHitsSvg = wallHits.map((h) => `
+      <g transform="translate(${h.x}, ${h.y})">
+        <circle cx="0" cy="0" r="6" fill="${h.bad ? '#991B1B' : '#78350F'}" stroke="${h.bad ? '#F87171' : '#FBBF24'}" stroke-width="1.5"/>
+        <text x="0" y="3" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono" font-size="7.5" font-weight="700">✕</text>
+      </g>
+    `).join('');
 
     const hubSvg = `
       <g transform="translate(${lvl.hub.x}, ${lvl.hub.y})">
+        <circle cx="0" cy="0" r="30" fill="none" stroke="#2DD4BF" stroke-width="1.5" class="svg-rf-ring"/>
         <circle cx="0" cy="0" r="22" fill="rgba(45,212,191,0.12)"/>
         <rect x="-18" y="-14" width="36" height="28" rx="5" fill="#0F766E" stroke="#5EEAD4" stroke-width="2"/>
         <text x="0" y="4" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">HUB</text>
@@ -390,10 +418,12 @@
       let fill = '#1E293B';
       let stroke = '#94A3B8';
       let badge = s.id;
+      let pulseRing = '';
       if (placed === 'zigbee_plug') {
         fill = '#0F766E';
         stroke = '#2DD4BF';
         badge = `${s.id}:MESH`;
+        pulseRing = `<circle cx="0" cy="0" r="26" fill="none" stroke="#2DD4BF" stroke-width="1.3" class="svg-rf-ring"/>`;
       } else if (placed === 'batt_button') {
         fill = '#78350F';
         stroke = '#FBBF24';
@@ -402,33 +432,40 @@
         fill = '#1E3A8A';
         stroke = '#60A5FA';
         badge = `${s.id}:WIFI`;
+        pulseRing = `<circle cx="0" cy="0" r="28" fill="none" stroke="#60A5FA" stroke-width="1.3" class="svg-rf-ring"/>`;
       }
 
       return `
         <g class="svg-clickable socket-node" data-sid="${s.id}" transform="translate(${s.x}, ${s.y})">
+          ${pulseRing}
           <circle cx="0" cy="0" r="17" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
           <text x="0" y="4" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="8.5" font-weight="700">${badge}</text>
         </g>
       `;
     }).join('');
 
+    const protoShort = { zigbee: 'ZIGBEE', wifi: 'WI-FI', poe: 'KABEL' };
     const endpointsSvg = analysis.endpointReports.map((rep, idx) => {
       const ep = rep.ep;
       const ok = !rep.issue;
       return `
-        <g transform="translate(${ep.x}, ${ep.y})">
-          <rect x="-20" y="-15" width="40" height="30" rx="6" fill="${ok ? '#14532D' : '#451A1A'}" stroke="${ok ? '#4ADE80' : '#F87171'}" stroke-width="2"/>
-          <text x="0" y="3" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">
+        <g class="svg-clickable ep-node" data-epid="${ep.id}" transform="translate(${ep.x}, ${ep.y})">
+          <title>Klik om protocol van ${ep.name} te wisselen</title>
+          <rect x="-23" y="-16" width="46" height="32" rx="6" fill="${ok ? '#14532D' : '#451A1A'}" stroke="${ok ? '#4ADE80' : '#F87171'}" stroke-width="2"/>
+          <text x="0" y="-1" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="8.5" font-weight="700">
             ${ep.video ? '📷' : (ep.power === 'battery' ? '🔋' : '🔌')} E${idx + 1}
           </text>
-          <text x="0" y="26" text-anchor="middle" fill="${ok ? '#86EFAC' : '#FCA5A5'}" font-family="JetBrains Mono" font-size="8.5">
-            ${rep.proto === 'poe' ? 'KABEL' : `${rep.rssi} dBm`}
+          <text x="0" y="10" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono" font-size="7">
+            ${protoShort[rep.proto]}
+          </text>
+          <text x="0" y="28" text-anchor="middle" fill="${ok ? '#86EFAC' : '#FCA5A5'}" font-family="JetBrains Mono" font-size="8.5">
+            ${rep.proto === 'poe' ? '1 Gbps' : `${rep.rssi} dBm`}
           </text>
         </g>
       `;
     }).join('');
 
-    svg.innerHTML = roomsSvg + wallsSvg + linksSvg + hubSvg + socketsSvg + endpointsSvg;
+    svg.innerHTML = roomsSvg + wallsSvg + linksSvg + wallHitsSvg + hubSvg + socketsSvg + endpointsSvg;
 
     svg.querySelectorAll('.socket-node').forEach((node) => {
       node.addEventListener('click', () => {
@@ -439,6 +476,18 @@
         } else {
           socketPlacements[sid] = activeTool;
         }
+        renderAll();
+      });
+    });
+
+    const protoOrder = ['zigbee', 'wifi', 'poe'];
+    svg.querySelectorAll('.ep-node').forEach((node) => {
+      node.addEventListener('click', () => {
+        const epid = node.getAttribute('data-epid');
+        SHCore.SHAudio.click();
+        const curr = endpointProtocols[epid] || 'zigbee';
+        const next = protoOrder[(protoOrder.indexOf(curr) + 1) % protoOrder.length];
+        endpointProtocols[epid] = next;
         renderAll();
       });
     });
@@ -550,8 +599,10 @@
       return;
     }
 
-    setFeedback('success', '<strong>✓ Stabiel netwerk! Alle signaalsterktes, batterijprofielen, bandbreedtes en kosten kloppen.</strong>');
-    SHCore.completeLevel('protocollen', currentLevelIdx, hintUsedThisLevel);
+    const budgetSaved = analysis.budget - analysis.totalCost;
+    const effBonus = budgetSaved >= 15 && !hintUsedThisLevel;
+    setFeedback('success', `<strong>✓ Stabiel netwerk! Alle signaalsterktes, batterijen en bandbreedtes kloppen. ${effBonus ? '(+50 XP Budget-Efficiëntie Bonus!)' : ''}</strong>`);
+    SHCore.completeLevel('protocollen', currentLevelIdx, { hintUsed: hintUsedThisLevel, bonus: effBonus });
     renderLevelTabs();
 
     const isLast = currentLevelIdx >= LEVELS.length - 1;

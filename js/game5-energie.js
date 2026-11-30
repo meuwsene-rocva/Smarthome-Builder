@@ -255,9 +255,30 @@
     document.getElementById('g5-breaker-max').textContent = `LIMIET: ±${day.breakerMaxKw.toFixed(1)} kW`;
   }
 
+  let fastSimG5 = false;
+
+  function renderTariffStrip(day, activeIdx) {
+    const strip = document.getElementById('g5-tariff-strip');
+    if (!strip) return;
+    strip.innerHTML = day.blocks.map((b, idx) => {
+      const priceColor = b.price < 0 ? '#34D399' : (b.price >= 0.35 ? '#F87171' : (b.price <= 0.18 ? '#86EFAC' : '#CBD5E1'));
+      return `
+        <div class="tariff-slot ${idx === activeIdx ? 'active' : ''}">
+          <div style="color:#94A3B8;">${b.time.replace(/:00/g, '')}u</div>
+          <div style="font-weight:700;color:${priceColor};margin:0.12rem 0;">€${b.price.toFixed(2)}</div>
+          <div style="color:#FBBF24;font-size:0.64rem;">☀️ ${b.pvKw.toFixed(1)}kW</div>
+        </div>
+      `;
+    }).join('');
+  }
+
   function renderGridSvg(day, snap) {
     const svg = document.getElementById('g5-grid-svg');
     const tripped = snap.tripped;
+    const isExporting = snap.currentPeakKw < -0.15;
+    const isImporting = snap.currentPeakKw > 0.15;
+    const gridFlowClass = tripped ? '' : (isImporting ? 'svg-flow-forward' : (isExporting ? 'svg-flow-reverse' : ''));
+    const gridStroke = tripped ? '#EF4444' : (isExporting ? '#34D399' : '#60A5FA');
 
     svg.innerHTML = `
       <!-- Achtergrond & P1 Meterkast in het midden -->
@@ -275,8 +296,8 @@
       <!-- Links-boven: Elektriciteitsnet -->
       <rect x="28" y="25" width="145" height="58" rx="7" fill="#141E28" stroke="#64748B" stroke-width="2"/>
       <text x="100" y="47" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🔌 WIJKNET (${snap.priceStr})</text>
-      <text x="100" y="66" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono" font-size="10.5" font-weight="700">${snap.currentPeakKw.toFixed(1)} kW piek</text>
-      <line x1="173" y1="54" x2="245" y2="95" stroke="${tripped ? '#EF4444' : '#60A5FA'}" stroke-width="2.5" stroke-dasharray="5 3"/>
+      <text x="100" y="66" text-anchor="middle" fill="${isExporting ? '#34D399' : '#FBBF24'}" font-family="JetBrains Mono" font-size="10.5" font-weight="700">${snap.currentPeakKw >= 0 ? '+' : ''}${snap.currentPeakKw.toFixed(1)} kW</text>
+      <line x1="173" y1="54" x2="245" y2="95" stroke="${gridStroke}" stroke-width="2.6" stroke-dasharray="6 4" class="${gridFlowClass}"/>
 
       <!-- Links-onder: Zonnepanelen (+ evt Batterij) -->
       <rect x="28" y="138" width="145" height="62" rx="7" fill="#141E28" stroke="${snap.pvKw > 0 ? '#FBBF24' : '#475569'}" stroke-width="2"/>
@@ -285,21 +306,21 @@
       <text x="100" y="192" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">
         ${day.hasBattery ? `Accu: ${snap.battFlowStr}` : 'Geen thuisaccu'}
       </text>
-      <line x1="173" y1="168" x2="245" y2="128" stroke="${snap.pvKw > 0 ? '#34D399' : '#475569'}" stroke-width="2.5"/>
+      <line x1="173" y1="168" x2="245" y2="128" stroke="${snap.pvKw > 0 ? '#34D399' : '#475569'}" stroke-width="2.5" class="${!tripped && snap.pvKw > 0 ? 'svg-flow-forward' : ''}"/>
 
       <!-- Rechts-boven: Koken + Warmtepomp -->
       <rect x="445" y="25" width="150" height="62" rx="7" fill="#141E28" stroke="#64748B" stroke-width="2"/>
       <text x="520" y="46" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🏠 HUIS & WARMTEPOMP</text>
       <text x="520" y="64" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="10">Piek: ${snap.housePlusHpPeak.toFixed(1)} kW</text>
       <text x="520" y="79" text-anchor="middle" fill="${snap.roomTemp < 19.5 ? '#F87171' : '#86EFAC'}" font-family="JetBrains Mono" font-size="8.5">Kamer: ${snap.roomTemp.toFixed(1)} °C</text>
-      <line x1="375" y1="95" x2="445" y2="56" stroke="#94A3B8" stroke-width="2.2"/>
+      <line x1="375" y1="95" x2="445" y2="56" stroke="#94A3B8" stroke-width="2.2" class="${!tripped && snap.housePlusHpPeak > 0 ? 'svg-flow-forward' : ''}"/>
 
       <!-- Rechts-onder: EV Laadpaal -->
       <rect x="445" y="138" width="150" height="62" rx="7" fill="#141E28" stroke="${snap.evKw > 0 ? '#2DD4BF' : '#475569'}" stroke-width="2"/>
       <text x="520" y="159" text-anchor="middle" fill="#5EEAD4" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🚗 EV LAADPAAL</text>
       <text x="520" y="177" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="10">Laadt: ${snap.evKw.toFixed(1)} kW</text>
       <text x="520" y="192" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono" font-size="8.5">Accu: ${Math.round(snap.evSoc)}%</text>
-      <line x1="375" y1="128" x2="445" y2="168" stroke="${snap.evKw > 0 ? '#2DD4BF' : '#475569'}" stroke-width="2.5"/>
+      <line x1="375" y1="128" x2="445" y2="168" stroke="${snap.evKw > 0 ? '#2DD4BF' : '#475569'}" stroke-width="2.6" class="${!tripped && snap.evKw > 0 ? 'svg-flow-forward' : ''}"/>
     `;
   }
 
@@ -499,6 +520,7 @@
       const stepSnap = simulateStepResult(day, blockIdx, stateAcc);
       const merged = { ...stateAcc, ...stepSnap };
 
+      renderTariffStrip(day, blockIdx);
       renderKpis(merged, day);
       renderGridSvg(day, merged);
 
@@ -527,7 +549,7 @@
     }
 
     tickBlock();
-    simTimer = setInterval(tickBlock, 760);
+    simTimer = setInterval(tickBlock, fastSimG5 ? 350 : 740);
   }
 
   function finishDay(day, stateAcc) {
@@ -556,11 +578,12 @@
     }
 
     // Victory!
+    const superSaver = stateAcc.cost <= day.maxAllowedCost * 0.85 && !hintUsedThisLevel;
     document.getElementById('g5-breaker-led').className = 'led-dot green';
     document.getElementById('g5-sim-status').textContent = '24-uurs run 100% geslaagd!';
-    setFeedback('success', `<strong>✓ Meesterlijk geregisseerd!</strong> Hoofdzekering veilig, auto op ${Math.round(stateAcc.evSoc)}%, kamer heerlijk warm en dagkosten slechts €${stateAcc.cost.toFixed(2)}!`);
+    setFeedback('success', `<strong>✓ Meesterlijk geregisseerd!</strong> Hoofdzekering veilig, auto op ${Math.round(stateAcc.evSoc)}%, kamer warm en dagkosten €${stateAcc.cost.toFixed(2)}! ${superSaver ? '(+50 XP Kosten-Optimalisatie Bonus!)' : ''}`);
 
-    SHCore.completeLevel('energie', currentDayIdx, hintUsedThisLevel);
+    SHCore.completeLevel('energie', currentDayIdx, { hintUsed: hintUsedThisLevel, bonus: superSaver });
     renderTabs();
 
     const isLast = currentDayIdx >= DAYS.length - 1;
@@ -591,11 +614,12 @@
     document.getElementById('g5-clock-readout').textContent = 'TIJDVAK: 08:00 (GEREED)';
     document.getElementById('g5-breaker-led').className = 'led-dot green';
     document.getElementById('g5-sim-status').textContent = 'Klaar voor simulatie';
-    document.getElementById('g5-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[08:00]</span><span class="log-tag info">HEMS</span><span>Stel rechts je energie- en fail-safe regels in en start de 24-uurs simulatie.</span></div>';
+    document.getElementById('g5-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[08:00]</span><span class="log-tag info">HEMS</span><span>Bekijk links de 6 EPEX-uurtarieven &amp; zonverwachting, stel rechts je regels in en start!</span></div>';
 
     setFeedback('', '');
     renderTabs();
     renderPoliciesForm();
+    renderTariffStrip(day, -1);
 
     const initialSnap = {
       tripped: false,
@@ -613,6 +637,16 @@
     };
     renderKpis(initialSnap, day);
     renderGridSvg(day, initialSnap);
+  }
+
+  const speedBtnG5 = document.getElementById('btn-speed-g5');
+  if (speedBtnG5) {
+    speedBtnG5.addEventListener('click', () => {
+      SHCore.SHAudio.click();
+      fastSimG5 = !fastSimG5;
+      speedBtnG5.textContent = fastSimG5 ? '⏩ Snelheid: 2×' : '⏩ Snelheid: 1×';
+      speedBtnG5.classList.toggle('active', fastSimG5);
+    });
   }
 
   document.getElementById('btn-run-g5').addEventListener('click', runDaySimulation);

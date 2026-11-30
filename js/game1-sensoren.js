@@ -194,6 +194,9 @@
   let channelsConfig = [];
   let isSimulating = false;
   let hintUsedThisLevel = false;
+  let attemptsThisLevel = 0;
+  let previewSliceIdx = 0;
+  let fastMode = false;
   let simTimer = null;
 
   function initChannelsForLevel(lvl) {
@@ -357,25 +360,36 @@
       `;
     }
 
+    const anyActive = Object.keys(activeOutputs).length > 0;
     svg.innerHTML = `
       <!-- Kamer kader -->
-      <rect x="55" y="45" width="490" height="190" rx="6" fill="#161F28" stroke="#3B4958" stroke-width="2.5"/>
+      <rect x="55" y="38" width="490" height="192" rx="6" fill="#161F28" stroke="#3B4958" stroke-width="2.5"/>
       <!-- Plafondlamp gloed indien closet_led -->
-      ${activeOutputs.closet_led ? '<circle cx="250" cy="75" r="85" fill="rgba(251,191,36,0.22)"/>' : ''}
-      <rect x="225" y="46" width="50" height="8" rx="3" fill="${activeOutputs.closet_led ? '#FBBF24' : '#334155'}"/>
+      ${activeOutputs.closet_led ? '<circle cx="250" cy="68" r="85" fill="rgba(251,191,36,0.22)"/>' : ''}
+      <rect x="225" y="39" width="50" height="8" rx="3" fill="${activeOutputs.closet_led ? '#FBBF24' : '#334155'}"/>
 
       ${roomSpecific}
 
       <!-- Bewoner icoon wanneer motion=true -->
       ${env.motion ? `
-        <g transform="translate(205, 162)">
+        <g transform="translate(205, 158)">
           <circle cx="0" cy="0" r="10" fill="#FBBF24"/>
           <path d="M-12,32 C-12,15 12,15 12,32 Z" fill="#FBBF24"/>
-          <text x="-26" y="48" fill="#FDE68A" font-family="JetBrains Mono" font-size="9">AANWEZIG</text>
+          <text x="-26" y="46" fill="#FDE68A" font-family="JetBrains Mono" font-size="9">AANWEZIG</text>
         </g>
       ` : ''}
 
-      ${sirenOnly ? '<text x="72" y="66" fill="#FBBF24" font-family="JetBrains Mono" font-size="11">🔔 PIEP-ZOEMERTJE AAN</text>' : ''}
+      ${sirenOnly ? '<text x="72" y="60" fill="#FBBF24" font-family="JetBrains Mono" font-size="11">🔔 PIEP-ZOEMERTJE AAN</text>' : ''}
+
+      <!-- Live DIN-Controller Signaalbalk onderin -->
+      <rect x="235" y="242" width="130" height="28" rx="5" fill="#1E293B" stroke="${anyActive ? '#4ADE80' : '#475569'}" stroke-width="1.8"/>
+      <text x="300" y="260" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="9" font-weight="700">
+        DIN-PLC: ${anyActive ? 'RELAIS AAN' : 'STANDBY'}
+      </text>
+      <line x1="85" y1="256" x2="235" y2="256" stroke="${anyActive ? '#38BDF8' : '#334155'}" stroke-width="2.2" class="${anyActive ? 'svg-flow-forward' : ''}"/>
+      <line x1="365" y1="256" x2="515" y2="256" stroke="${anyActive ? '#4ADE80' : '#334155'}" stroke-width="2.2" class="${anyActive ? 'svg-flow-forward' : ''}"/>
+      <text x="85" y="250" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">SENSOR INPUT</text>
+      <text x="515" y="250" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">ACTUATOR 24V/230V</text>
     `;
   }
 
@@ -465,11 +479,33 @@
     return out;
   }
 
+  function renderSandboxChips() {
+    const lvl = LEVELS[currentLevelIdx];
+    const bar = document.getElementById('g1-sandbox-chips');
+    if (!bar) return;
+    bar.innerHTML = `<span style="color:#94A3B8;">Proefmoment:</span>` + lvl.timeline.map((step, i) => `
+      <button type="button" class="sandbox-chip ${i === previewSliceIdx ? 'active' : ''}" data-sidx="${i}" title="${step.label}">
+        ${step.time}
+      </button>
+    `).join('');
+
+    bar.querySelectorAll('.sandbox-chip').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (isSimulating) return;
+        SHCore.SHAudio.click();
+        previewSliceIdx = Number(btn.getAttribute('data-sidx'));
+        renderSandboxChips();
+        previewCurrentState();
+      });
+    });
+  }
+
   function previewCurrentState() {
     const lvl = LEVELS[currentLevelIdx];
-    const env0 = lvl.timeline[0];
-    renderTelemetry(env0);
-    renderRoomSvg(currentLevelIdx, env0, computeOutputsForEnv(env0));
+    const env = lvl.timeline[previewSliceIdx] || lvl.timeline[0];
+    document.getElementById('g1-clock-readout').textContent = `PROEFSTAND: ${env.time} · ${env.label.slice(0, 26)}`;
+    renderTelemetry(env);
+    renderRoomSvg(currentLevelIdx, env, computeOutputsForEnv(env));
   }
 
   function appendLog(time, tagType, tagLabel, msg) {
@@ -510,6 +546,7 @@
   function runSimulation() {
     if (isSimulating) return;
     SHCore.SHAudio.click();
+    attemptsThisLevel++;
     setFeedback('', '');
     const lvl = LEVELS[currentLevelIdx];
     const log = document.getElementById('g1-event-log');
@@ -525,6 +562,8 @@
 
     function executeStep() {
       const step = lvl.timeline[stepIdx];
+      previewSliceIdx = stepIdx;
+      renderSandboxChips();
       document.getElementById('g1-clock-readout').textContent = `KLOK: ${step.time} (${stepIdx + 1}/${lvl.timeline.length})`;
       document.getElementById('g1-sim-progress').textContent = `Testmoment ${stepIdx + 1} van ${lvl.timeline.length}`;
 
@@ -532,11 +571,9 @@
       renderTelemetry(step);
       renderRoomSvg(currentLevelIdx, step, actual);
 
-      // Check expected outputs AND check no unintended actuators turned on!
       let stepOk = true;
       let stepReason = '';
 
-      // 1. Check required actuators
       for (const [reqAct, shouldBeOn] of Object.entries(step.expect)) {
         const isOn = Boolean(actual[reqAct]);
         if (isOn !== shouldBeOn) {
@@ -548,7 +585,6 @@
         }
       }
 
-      // 2. Check wrong actuators activated
       if (stepOk) {
         for (const actKey of Object.keys(actual)) {
           if (!(actKey in step.expect)) {
@@ -579,7 +615,7 @@
     }
 
     executeStep();
-    simTimer = setInterval(executeStep, 720);
+    simTimer = setInterval(executeStep, fastMode ? 330 : 700);
   }
 
   function finishEvaluation(firstFailure) {
@@ -590,9 +626,10 @@
       return;
     }
 
-    setFeedback('success', '<strong>✓ Alle 5 testmomenten van de dag foutloos doorstaan!</strong>');
+    const firstTryBonus = attemptsThisLevel === 1 && !hintUsedThisLevel;
+    setFeedback('success', `<strong>✓ Alle 5 testmomenten van de dag foutloos doorstaan! ${firstTryBonus ? '(+50 XP Eerste-Poging Bonus!)' : ''}</strong>`);
     document.getElementById('g1-sim-progress').textContent = '100% Geslaagd!';
-    SHCore.completeLevel('sensoren', currentLevelIdx, hintUsedThisLevel);
+    SHCore.completeLevel('sensoren', currentLevelIdx, { hintUsed: hintUsedThisLevel, bonus: firstTryBonus });
     renderLevelTabs();
 
     const isLast = currentLevelIdx >= LEVELS.length - 1;
@@ -616,18 +653,30 @@
 
   function loadLevel() {
     const lvl = LEVELS[currentLevelIdx];
+    previewSliceIdx = 0;
+    attemptsThisLevel = 0;
     document.getElementById('g1-room-name').textContent = lvl.roomTitle;
     document.getElementById('g1-mission-kicker').textContent = `OPDRACHT KAMER ${currentLevelIdx + 1} VAN ${LEVELS.length}`;
     document.getElementById('g1-mission-desc').textContent = lvl.mission;
-    document.getElementById('g1-clock-readout').textContent = `KLOK: ${lvl.timeline[0].time} (GEREED)`;
     document.getElementById('g1-sim-led').className = 'led-dot green';
-    document.getElementById('g1-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[READY]</span><span class="log-tag info">INFO</span><span>Stel rechts je sensor(en), drempelwaarde en actuator in en klik op Test Kamer.</span></div>';
+    document.getElementById('g1-event-log').innerHTML = '<div class="log-entry"><span class="log-time">[READY]</span><span class="log-tag info">TIP</span><span>Klik op de tijden onder de kamer om je instellingen live te testen, of start direct de 24u Simulatie!</span></div>';
     setFeedback('', '');
 
     initChannelsForLevel(lvl);
     renderLevelTabs();
     renderChannelsForm();
+    renderSandboxChips();
     previewCurrentState();
+  }
+
+  const speedBtn = document.getElementById('btn-speed-g1');
+  if (speedBtn) {
+    speedBtn.addEventListener('click', () => {
+      SHCore.SHAudio.click();
+      fastMode = !fastMode;
+      speedBtn.textContent = fastMode ? '⏩ Snelheid: 2×' : '⏩ Snelheid: 1×';
+      speedBtn.classList.toggle('active', fastMode);
+    });
   }
 
   document.getElementById('btn-run-sim-g1').addEventListener('click', runSimulation);

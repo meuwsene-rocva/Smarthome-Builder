@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Game 01: Sensoren & Actuatoren — MBO College Westpoort</title>
   <meta name="description" content="Game 01 van Smarthome Builder (MBO College Westpoort): leer het verschil tussen sensoren, drempelwaarden en actuatoren in een interactieve kamersimulatie." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
   <link rel="icon" type="image/png" href="../assets/favicon.png" />
   <link rel="stylesheet" href="../css/main.css" />
   <style>
@@ -94,6 +97,11 @@
 
           <div style="padding:1rem;">
             <svg id="g1-room-svg" viewBox="0 0 600 280" width="100%" style="display:block;background:#11171D;border-radius:10px;border:1px solid #2A3542;"></svg>
+          </div>
+
+          <div class="sandbox-bar">
+            <div class="sandbox-chips" id="g1-sandbox-chips"></div>
+            <button type="button" class="sandbox-chip" id="btn-speed-g1" title="Wissel simulatiesnelheid">⏩ Snelheid: 1×</button>
           </div>
         </div>
 
