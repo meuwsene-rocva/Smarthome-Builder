@@ -77,6 +77,30 @@
     .svg-clickable {
       cursor: pointer;
     }
+    .svg-clickable:hover .node-body {
+      filter: brightness(1.16);
+    }
+    @keyframes g2PacketFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes g2JamPulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 0.14; }
+    }
+    #g2-floorplan-svg .g2-orbs {
+      animation: g2PacketFlow 0.95s linear infinite;
+    }
+    #g2-floorplan-svg .g2-jam {
+      animation: g2JamPulse 1.3s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #g2-floorplan-svg .g2-orbs,
+      #g2-floorplan-svg .g2-jam,
+      #g2-floorplan-svg .svg-rf-ring {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -109,8 +133,8 @@
 
           <div class="rf-stats-bar" id="g2-rf-stats"></div>
 
-          <div style="padding:1rem;">
-            <svg id="g2-floorplan-svg" viewBox="0 0 640 360" width="100%" style="display:block;background:#0F151B;border-radius:10px;border:1px solid #2A3542;"></svg>
+          <div style="padding:0.9rem 1rem;">
+            <svg id="g2-floorplan-svg" viewBox="0 0 640 378" width="100%" role="img" aria-label="Interactieve architectonische plattegrond met RF-signaalpaden, muren, 230V stopcontacten en eindapparaten" style="display:block;background:#0D1319;border-radius:10px;border:1px solid #2A3542;"></svg>
           </div>
 
           <div class="socket-legend">

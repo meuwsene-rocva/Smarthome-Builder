@@ -37,6 +37,19 @@ Het project is gebouwd in pure **HTML5, Vanilla CSS en Vanilla JavaScript** zond
 - Elke game bevat een **📖 Spiekbriefje** met beknopte uitleg van alle relevante vakbegrippen én een nabespreking na elke behaalde missie.
 - Op het centrale leerpad (`index.html`) kunnen studenten hun naam invullen en via **🎓 Voortgangsbewijs** hun behaalde rang en resultaten per game afdrukken of opslaan als PDF om in te leveren.
 
+### 🧩 Insluiten (Embedden) in Canvas, Itslearning, CumLaude of Eigen Site
+Open [`embed.html`](./embed.html) voor de interactieve **Docenten Insluitcode-Generator**, of gebruik direct:
+```html
+<iframe
+  data-smarthome
+  src="https://meuwsene-rocva.github.io/Smarthome-Builder/index.html?embed=1"
+  title="Smarthome Builder — MBO College Westpoort"
+  style="width:100%;height:900px;border:0;border-radius:12px;"
+  allow="fullscreen"
+  loading="lazy">
+</iframe>
+```
+
 ---
 
 ## 📁 Projectstructuur
@@ -44,16 +57,19 @@ Het project is gebouwd in pure **HTML5, Vanilla CSS en Vanilla JavaScript** zond
 ```text
 Smarthome-Builder/
 ├── index.html                  # Centrale startpagina, interactieve demo, voortgang & certificaat
+├── embed.html                  # Docentenpagina: ELO iframe-generator met live voorbeeld & auto-hoogte
+├── assets/                     # MBO College Westpoort logo & favicon
 ├── css/
 │   └── main.css                # Tactiel hardware- & plattegrond design-systeem
 ├── js/
-│   ├── core.js                 # Voortgangsbeheer, Web Audio geluiden, navigatie & modals
-│   ├── hub.js                  # Startpagina mini-simulatie & certificaatweergave
-│   ├── game1-sensoren.js       # Simulatie-engine Game 01 (24-uurs kamer I/O)
-│   ├── game2-protocollen.js    # Simulatie-engine Game 02 (RF-demping & multi-hop mesh)
-│   ├── game3-logica.js         # Simulatie-engine Game 03 (Booleaanse logica & 20 scenario-tests)
-│   ├── game4-debugger.js       # Simulatie-engine Game 04 (Live Event-Bus & storingsdiagnose)
-│   └── game5-energie.js        # Simulatie-engine Game 05 (HEMS, P1 load-balancing & fail-safe)
+│   ├── core.js                 # Voortgangsbeheer, XP, confetti, Web Audio, postMessage & modals
+│   ├── hub.js                  # Startpagina mini-simulatie, geïllustreerde leerladder & diploma
+│   ├── game1-sensoren.js       # Game 01: Architectonische kamerdoorsneden & 24-uurs DIN-PLC I/O
+│   ├── game2-protocollen.js    # Game 02: Blauwdruk RF-demping, muurarcering & multi-hop mesh
+│   ├── game3-scenes.js         # Game 03: Live geanimeerde SVG-scènes voor alle 20 praktijkscenario's
+│   ├── game3-logica.js         # Game 03: Booleaanse logica, timers & hysterese stress-tester
+│   ├── game4-debugger.js       # Game 04: Live Event-Bus & 4 storingsvisualisaties
+│   └── game5-energie.js        # Game 05: HEMS energiestroom-diagram, P1 load-balancing & fail-safe
 └── games/
     ├── sensoren.html           # Game 01
     ├── protocollen.html        # Game 02

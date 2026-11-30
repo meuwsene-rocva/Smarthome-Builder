@@ -265,132 +265,385 @@
     `;
   }
 
+  function g1Person(x, feetY, shirtColor) {
+    const c = shirtColor || '#0F766E';
+    return `
+      <g transform="translate(${x}, ${feetY})">
+        <path d="M-6,-22 L-7,-1 M6,-22 L7,-1" stroke="#263240" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M-11,-48 Q0,-53 11,-48 L13,-21 H-13 Z" fill="${c}"/>
+        <path d="M-11,-45 L-16,-26 M11,-45 L16,-26" stroke="${c}" stroke-width="4.8" stroke-linecap="round"/>
+        <circle cx="0" cy="-58" r="8" fill="#E5BE98"/>
+        <path d="M-8,-59 Q0,-69 8,-59 Q4,-64 0,-64 Q-4,-64 -8,-59 Z" fill="#2B211B"/>
+      </g>
+    `;
+  }
+
   function renderRoomSvg(lvlIdx, env, activeOutputs) {
     const svg = document.getElementById('g1-room-svg');
-    const skyColor = env.lux > 220 ? '#38BDF8' : (env.lux > 60 ? '#1E3A5F' : '#0B1017');
-    const lightOn = Boolean(activeOutputs.closet_led || activeOutputs.desk_lamp);
-    const fanOn = Boolean(activeOutputs.bath_fan || activeOutputs.office_wtw);
+    const closetLed = Boolean(activeOutputs.closet_led);
+    const bathFan = Boolean(activeOutputs.bath_fan);
+    const wtwOpen = Boolean(activeOutputs.office_wtw);
+    const deskLamp = Boolean(activeOutputs.desk_lamp);
     const valveClosed = Boolean(activeOutputs.water_valve);
     const frostOn = Boolean(activeOutputs.frost_ribbon);
     const sirenOnly = Boolean(activeOutputs.siren_only);
+    const anyActive = Object.keys(activeOutputs).length > 0;
+
+    const skyGradId = env.lux > 240 ? 'g1-sky-day' : (env.lux > 60 ? 'g1-sky-dusk' : 'g1-sky-night');
+
+    const defs = `
+      <defs>
+        <linearGradient id="g1-wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1A242F"/>
+          <stop offset="1" stop-color="#131B24"/>
+        </linearGradient>
+        <linearGradient id="g1-wood-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#4A3828"/>
+          <stop offset="1" stop-color="#2F2319"/>
+        </linearGradient>
+        <linearGradient id="g1-tile-floor" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2A3947"/>
+          <stop offset="1" stop-color="#1B2631"/>
+        </linearGradient>
+        <linearGradient id="g1-sky-day" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#2E6B9E"/>
+          <stop offset="1" stop-color="#93C5FD"/>
+        </linearGradient>
+        <linearGradient id="g1-sky-dusk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#1E293B"/>
+          <stop offset="0.6" stop-color="#6B444B"/>
+          <stop offset="1" stop-color="#D97706"/>
+        </linearGradient>
+        <linearGradient id="g1-sky-night" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#070B10"/>
+          <stop offset="1" stop-color="#172230"/>
+        </linearGradient>
+        <linearGradient id="g1-led-cone" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#FEF3C7" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#FBBF24" stop-opacity="0.02"/>
+        </linearGradient>
+        <radialGradient id="g1-warm-glow">
+          <stop offset="0" stop-color="#FEF3C7" stop-opacity="0.75"/>
+          <stop offset="1" stop-color="#FBBF24" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+    `;
+
+    let shell = `
+      <rect x="42" y="24" width="516" height="202" rx="7" fill="url(#g1-wall)" stroke="#3B4958" stroke-width="3"/>
+      <rect x="44" y="212" width="512" height="12" fill="url(#g1-wood-floor)"/>
+      <line x1="44" y1="212" x2="556" y2="212" stroke="#64748B" stroke-width="1"/>
+    `;
 
     let roomSpecific = '';
 
     if (lvlIdx === 0) {
-      // Walk-in closet
+      // MISSIE 1: RAAMLOZE INLOOPKAST
       roomSpecific = `
-        <!-- Kledingrek -->
-        <line x1="120" y1="95" x2="360" y2="95" stroke="#64748B" stroke-width="5"/>
-        <path d="M160,95 L145,130 L175,130 Z" fill="#475569"/>
-        <rect x="148" y="130" width="24" height="55" rx="3" fill="#3B82F6"/>
-        <path d="M220,95 L205,130 L235,130 Z" fill="#475569"/>
-        <rect x="208" y="130" width="24" height="62" rx="3" fill="#E05A1B"/>
-        <path d="M280,95 L265,130 L295,130 Z" fill="#475569"/>
-        <rect x="268" y="130" width="24" height="50" rx="3" fill="#14B8A6"/>
-        <!-- Kastdeur rechts -->
-        <rect x="${env.doorOpen ? 485 : 445}" y="75" width="${env.doorOpen ? 18 : 55}" height="155" fill="#785A3C" stroke="#B48A60" stroke-width="2"/>
-        <circle cx="445" cy="82" r="5" fill="${env.doorOpen ? '#FBBF24' : '#22C55E'}"/>
-        <text x="438" y="68" fill="#94A3B8" font-family="JetBrains Mono" font-size="10">REED: ${env.doorOpen ? 'OPEN' : 'DICHT'}</text>
+        <!-- Inbouwkast planken links -->
+        <rect x="56" y="42" width="84" height="170" fill="#231B15" stroke="#5C4430" stroke-width="1.8"/>
+        ${[82, 124, 166].map((py) => `<line x1="56" y1="${py}" x2="140" y2="${py}" stroke="#5C4430" stroke-width="2.5"/>`).join('')}
+        <!-- Opgevouwen truien & schoenendozen -->
+        <rect x="66" y="64" width="32" height="16" rx="3" fill="#0F766E"/><rect x="102" y="68" width="28" height="12" rx="2" fill="#D97706"/>
+        <rect x="66" y="106" width="36" height="16" rx="3" fill="#3B82F6"/><rect x="66" y="96" width="34" height="9" rx="2" fill="#93C5FD"/>
+        <rect x="66" y="148" width="30" height="16" rx="2" fill="#64748B"/><rect x="102" y="148" width="30" height="16" rx="2" fill="#475569"/>
+        <ellipse cx="78" cy="206" rx="11" ry="5" fill="#1E293B"/><ellipse cx="104" cy="206" rx="11" ry="5" fill="#7C2D12"/>
+
+        <!-- Chromen kledingroede + hangers -->
+        <line x1="142" y1="78" x2="412" y2="78" stroke="#94A3B8" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="144" cy="78" r="3.5" fill="#CBD5E1"/><circle cx="410" cy="78" r="3.5" fill="#CBD5E1"/>
+        ${[
+          { x: 182, c: '#2563EB', h: 66, w: 30 },
+          { x: 232, c: '#B45309', h: 78, w: 32 },
+          { x: 282, c: '#0F766E', h: 60, w: 28 },
+          { x: 332, c: '#BE123C', h: 72, w: 30 }
+        ].map((g) => `
+          <path d="M${g.x},78 C${g.x},71 ${g.x + 5},71 ${g.x + 2},75 L${g.x - 13},96 L${g.x + 13},96 L${g.x},78" fill="none" stroke="#CBD5E1" stroke-width="1.6"/>
+          <path d="M${g.x - g.w / 2},96 Q${g.x},92 ${g.x + g.w / 2},96 L${g.x + g.w / 2 + 3},${96 + g.h} H${g.x - g.w / 2 - 3} Z" fill="${g.c}" opacity="0.92"/>
+        `).join('')}
+
+        <!-- Plafond LED-profiel + lichtbundel -->
+        <rect x="210" y="26" width="136" height="8" rx="3" fill="#334155" stroke="#64748B" stroke-width="1"/>
+        <rect x="216" y="31" width="124" height="3" rx="1.5" fill="${closetLed ? '#FEF08A' : '#1E293B'}"/>
+        ${closetLed ? `
+          <polygon points="216,34 340,34 416,212 142,212" fill="url(#g1-led-cone)"/>
+          <circle cx="278" cy="54" r="48" fill="url(#g1-warm-glow)"/>
+        ` : `
+          <rect x="45" y="27" width="510" height="185" fill="#05080C" opacity="0.46"/>
+        `}
+
+        <!-- Lux-wandmodule -->
+        <rect x="154" y="42" width="62" height="20" rx="4" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+        <text x="185" y="55" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="9">LDR: 0 lux</text>
+
+        <!-- Kozijn + Draaideur rechts met Reed-magneetcontact -->
+        <rect x="442" y="42" width="84" height="170" fill="#0B1016" stroke="#64748B" stroke-width="2"/>
+        ${env.doorOpen ? `
+          <!-- Opengezwaaide deur (perspectief) -->
+          <polygon points="442,42 472,52 472,202 442,212" fill="#6D4C30" stroke="#A37B54" stroke-width="2"/>
+          <circle cx="466" cy="130" r="3" fill="#FBBF24"/>
+          <!-- Reed sensor (kozijn) en magneet (deur) uit elkaar -->
+          <rect x="516" y="45" width="8" height="16" rx="2" fill="#FBBF24"/>
+          <rect x="466" y="54" width="6" height="14" rx="2" fill="#94A3B8"/>
+          <line x1="474" y1="60" x2="515" y2="53" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="3 3"/>
+        ` : `
+          <!-- Gesloten deur -->
+          <rect x="444" y="44" width="80" height="166" fill="#5C3F28" stroke="#8C6543" stroke-width="2"/>
+          <rect x="454" y="56" width="60" height="64" rx="2" fill="none" stroke="#755236" stroke-width="1.5"/>
+          <rect x="454" y="132" width="60" height="64" rx="2" fill="none" stroke="#755236" stroke-width="1.5"/>
+          <circle cx="512" cy="130" r="3.5" fill="#FBBF24"/>
+          <!-- Reed sensor en magneet tegen elkaar -->
+          <rect x="516" y="45" width="8" height="16" rx="2" fill="#22C55E"/>
+          <rect x="506" y="45" width="8" height="16" rx="2" fill="#CBD5E1"/>
+        `}
+        <rect x="430" y="28" width="112" height="17" rx="4" fill="#0F172A" stroke="${env.doorOpen ? '#FBBF24' : '#22C55E'}" stroke-width="1"/>
+        <text x="486" y="39.5" text-anchor="middle" fill="${env.doorOpen ? '#FDE68A' : '#86EFAC'}" font-family="JetBrains Mono" font-size="9" font-weight="700">
+          REED: ${env.doorOpen ? 'OPEN' : 'DICHT'}
+        </text>
+
+        ${env.motion ? g1Person(382, 212, '#0F766E') : ''}
       `;
     } else if (lvlIdx === 1) {
-      // Bathroom
+      // MISSIE 2: DE STOOM-BADKAMER
+      const showering = env.rh > 84 && env.motion;
+      const steamy = env.rh > 68;
+      shell = `
+        <rect x="42" y="24" width="516" height="202" rx="7" fill="#15202B" stroke="#3B4958" stroke-width="3"/>
+        <!-- Badkamer tegelpatroon op achterwand -->
+        ${[68, 104, 140, 176].map((ty) => `<line x1="44" y1="${ty}" x2="556" y2="${ty}" stroke="#1E2D3B" stroke-width="1"/>`).join('')}
+        ${[110, 175, 240, 305, 370, 435, 500].map((tx) => `<line x1="${tx}" y1="26" x2="${tx}" y2="212" stroke="#1E2D3B" stroke-width="1"/>`).join('')}
+        <rect x="44" y="212" width="512" height="12" fill="url(#g1-tile-floor)"/>
+      `;
       roomSpecific = `
-        <!-- Raam -->
-        <rect x="90" y="75" width="75" height="65" rx="4" fill="${skyColor}" stroke="#64748B" stroke-width="3"/>
-        <!-- Douchecabine -->
-        <rect x="360" y="70" width="120" height="160" fill="rgba(148,163,184,0.08)" stroke="#64748B" stroke-width="2"/>
-        <path d="M420,70 L420,88 L405,96" stroke="#94A3B8" stroke-width="3" fill="none"/>
-        ${env.rh > 84 && env.motion ? `
-          <line x1="408" y1="102" x2="400" y2="195" stroke="#60A5FA" stroke-width="2" stroke-dasharray="5 5"/>
-          <line x1="416" y1="102" x2="416" y2="195" stroke="#60A5FA" stroke-width="2" stroke-dasharray="5 5"/>
+        <!-- Matglas badkamerraam links -->
+        <rect x="64" y="54" width="76" height="66" rx="4" fill="url(#${skyGradId})" stroke="#64748B" stroke-width="3"/>
+        <line x1="102" y1="54" x2="102" y2="120" stroke="#64748B" stroke-width="2"/>
+        <rect x="66" y="56" width="72" height="62" fill="#E2E8F0" opacity="0.22"/>
+
+        <!-- Wastafelmeubel + spiegel (beslaat bij stoom!) -->
+        <rect x="174" y="60" width="78" height="62" rx="5" fill="${steamy ? '#64748B' : '#38BDF8'}" fill-opacity="${steamy ? '0.45' : '0.22'}" stroke="#94A3B8" stroke-width="2"/>
+        ${steamy ? `
+          <path d="M182,74 Q212,68 242,76 M184,92 Q215,86 240,95 M188,108 Q214,104 236,110" stroke="#E2E8F0" stroke-width="2.5" stroke-linecap="round" opacity="0.55" fill="none"/>
+          <text x="213" y="53" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono" font-size="9">CONDENS!</text>
+        ` : `<line x1="184" y1="110" x2="210" y2="70" stroke="#E2E8F0" stroke-width="2" opacity="0.35"/>`}
+        <path d="M210,144 V133 Q210,128 216,128 H221" stroke="#CBD5E1" stroke-width="2.5" fill="none"/>
+        <path d="M170,144 H256 L248,158 H178 Z" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
+        <rect x="178" y="158" width="70" height="54" rx="2" fill="#334155" stroke="#475569" stroke-width="1.5"/>
+        <line x1="213" y1="158" x2="213" y2="212" stroke="#1E293B" stroke-width="1.5"/>
+
+        <!-- Hygrometer (%RV sensor) aan de wand -->
+        <rect x="274" y="64" width="66" height="44" rx="5" fill="#0F172A" stroke="${steamy ? '#FBBF24' : '#2DD4BF'}" stroke-width="1.5"/>
+        <text x="307" y="79" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">%RV SENSOR</text>
+        <text x="307" y="98" text-anchor="middle" fill="${steamy ? '#FBBF24' : '#F8FAFC'}" font-family="JetBrains Mono" font-size="13" font-weight="700">${env.rh}%</text>
+
+        <!-- Inloopdouche met glazen wand & regendouche -->
+        <rect x="358" y="42" width="118" height="170" fill="#93C5FD" fill-opacity="0.07" stroke="#64748B" stroke-width="2"/>
+        <path d="M446,42 V54 H410" stroke="#CBD5E1" stroke-width="3" fill="none"/>
+        <rect x="396" y="54" width="28" height="5" rx="2" fill="#CBD5E1"/>
+        ${showering ? `
+          <g stroke="#60A5FA" stroke-width="1.7" stroke-dasharray="5 6" class="g1-spray">
+            <line x1="400" y1="62" x2="394" y2="206"/>
+            <line x1="408" y1="62" x2="405" y2="206"/>
+            <line x1="416" y1="62" x2="416" y2="206"/>
+            <line x1="422" y1="62" x2="426" y2="206"/>
+          </g>
         ` : ''}
-        ${env.rh > 68 ? `
-          <circle cx="260" cy="120" r="38" fill="rgba(226,232,240,0.14)"/>
-          <circle cx="310" cy="105" r="46" fill="rgba(226,232,240,0.16)"/>
-          <text x="245" y="118" fill="#E2E8F0" font-family="JetBrains Mono" font-size="11">STOOM ${env.rh}% RV</text>
+
+        ${env.motion ? g1Person(showering ? 412 : 213, 212, '#0284C7') : ''}
+
+        <!-- Opstijgende stoomwolken wanneer vochtig -->
+        ${steamy ? `
+          <g class="g1-steam" fill="#E2E8F0" opacity="0.32">
+            <circle cx="385" cy="112" r="24"/><circle cx="412" cy="98" r="30"/><circle cx="442" cy="114" r="22"/>
+          </g>
+          <g class="g1-steam-b" fill="#E2E8F0" opacity="0.24">
+            <circle cx="290" cy="132" r="22"/><circle cx="322" cy="122" r="26"/>
+          </g>
         ` : ''}
-        <!-- Afzuigventilator -->
-        <g transform="translate(515, 95)">
-          <rect x="-22" y="-22" width="44" height="44" rx="6" fill="#1E293B" stroke="${fanOn ? '#22C55E' : '#64748B'}" stroke-width="2"/>
-          <circle cx="0" cy="0" r="14" fill="none" stroke="${fanOn ? '#34D399' : '#64748B'}" stroke-width="2" stroke-dasharray="8 6"/>
-          <text x="-28" y="36" fill="${fanOn ? '#34D399' : '#94A3B8'}" font-family="JetBrains Mono" font-size="9">${fanOn ? 'FAN AAN' : 'FAN UIT'}</text>
+
+        <!-- Afzuigventilator rechtsboven met roterende schoepen -->
+        <g transform="translate(516, 82)">
+          <rect x="-26" y="-26" width="52" height="52" rx="8" fill="#0F172A" stroke="${bathFan ? '#22C55E' : '#475569'}" stroke-width="2"/>
+          <circle cx="0" cy="0" r="19" fill="#18222D" stroke="#334155" stroke-width="1.2"/>
+          <g class="${bathFan ? 'g1-spin' : ''}" style="transform-origin: 0px 0px;">
+            ${[0, 90, 180, 270].map((a) => `<ellipse cx="0" cy="-9" rx="4.2" ry="8" fill="${bathFan ? '#2DD4BF' : '#64748B'}" transform="rotate(${a})"/>`).join('')}
+          </g>
+          <circle cx="0" cy="0" r="3.5" fill="#CBD5E1"/>
+          <text x="0" y="40" text-anchor="middle" fill="${bathFan ? '#4ADE80' : '#94A3B8'}" font-family="JetBrains Mono" font-size="9" font-weight="700">
+            ${bathFan ? 'AFZUIGING AAN' : 'FAN UIT'}
+          </text>
+          ${bathFan ? `<path d="M-42,-6 H-30 M-42,6 H-30" stroke="#2DD4BF" stroke-width="1.8" stroke-dasharray="3 2" class="svg-flow-forward"/>` : ''}
         </g>
       `;
     } else if (lvlIdx === 2) {
-      // Study office
+      // MISSIE 3: STUDEERKAMER (2 KANALEN: CO2 -> WTW & LUX -> BUREAULAMP)
+      const stuffy = env.co2 > 1000;
       roomSpecific = `
-        <!-- Groot Raam -->
-        <rect x="80" y="70" width="120" height="85" rx="4" fill="${skyColor}" stroke="#64748B" stroke-width="3"/>
-        <text x="92" y="172" fill="#94A3B8" font-family="JetBrains Mono" font-size="10">BUITENLICHT: ${env.lux} LUX</text>
-        <!-- Bureau + Bureaulamp -->
-        <rect x="260" y="175" width="160" height="10" fill="#8B5E34"/>
-        <line x1="275" y1="185" x2="275" y2="230" stroke="#64748B" stroke-width="4"/>
-        <line x1="405" y1="185" x2="405" y2="230" stroke="#64748B" stroke-width="4"/>
+        <!-- Groot Raam met buitenlucht + vensterbankplant -->
+        <rect x="62" y="46" width="132" height="96" rx="4" fill="url(#${skyGradId})" stroke="#64748B" stroke-width="3"/>
+        <line x1="128" y1="46" x2="128" y2="142" stroke="#64748B" stroke-width="2.5"/>
+        <line x1="62" y1="94" x2="194" y2="94" stroke="#64748B" stroke-width="2"/>
+        ${env.lux > 240
+          ? '<circle cx="96" cy="70" r="11" fill="#FDE68A"/><circle cx="96" cy="70" r="19" fill="url(#g1-warm-glow)"/>'
+          : '<circle cx="164" cy="68" r="8" fill="#E2E8F0"/><circle cx="168" cy="65" r="7" fill="#0B1118"/>'}
+        <rect x="56" y="142" width="144" height="6" rx="2" fill="#94A3B8"/>
+        <!-- Kamerplant op vensterbank -->
+        <polygon points="166,142 182,142 179,128 169,128" fill="#B45309"/>
+        <path d="M174,128 Q165,116 170,110 Q176,118 174,128 M174,128 Q184,115 180,108 Q173,118 174,128" fill="#22C55E"/>
+        <rect x="64" y="156" width="128" height="18" rx="4" fill="#0F172A" stroke="#334155"/>
+        <text x="128" y="168.5" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9">LDR: ${env.lux} lux</text>
+
+        <!-- NDIR CO2 Wandmonitor -->
+        <rect x="220" y="46" width="114" height="46" rx="6" fill="#0F172A" stroke="${stuffy ? '#EF4444' : '#2DD4BF'}" stroke-width="1.8"/>
+        <text x="277" y="61" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">NDIR CO₂-SENSOR</text>
+        <text x="277" y="81" text-anchor="middle" fill="${stuffy ? '#F87171' : '#4ADE80'}" font-family="JetBrains Mono" font-size="13" font-weight="700">${env.co2} ppm</text>
+        ${stuffy ? `<rect x="45" y="27" width="510" height="185" fill="#7F1D1D" opacity="0.12" class="g1-pulse"/>` : ''}
+
+        <!-- WTW Ventilatiekanaal + gemotoriseerde klep rechtsboven -->
+        <rect x="424" y="42" width="120" height="36" rx="4" fill="#1E293B" stroke="${wtwOpen ? '#22C55E' : '#64748B'}" stroke-width="2"/>
+        <!-- Klepblad -->
+        <line x1="454" y1="${wtwOpen ? 52 : 46}" x2="454" y2="${wtwOpen ? 68 : 74}" stroke="${wtwOpen ? '#4ADE80' : '#F87171'}" stroke-width="3.5" transform="${wtwOpen ? 'rotate(62 454 60)' : ''}"/>
+        <text x="500" y="57" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8">WTW KLEP</text>
+        <text x="500" y="70" text-anchor="middle" fill="${wtwOpen ? '#4ADE80' : '#CBD5E1'}" font-family="JetBrains Mono" font-size="9.5" font-weight="700">${wtwOpen ? 'OPEN · FRIS' : 'GESLOTEN'}</text>
+        ${wtwOpen ? `
+          <path d="M420,54 C392,54 382,66 364,74 M420,66 C396,66 386,78 370,86" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="4 3" fill="none" class="svg-flow-forward"/>
+        ` : ''}
+
+        <!-- Bureau, stoel, monitor & bureaulamp -->
+        ${env.motion ? g1Person(312, 212, '#1D4ED8') : ''}
+        <rect x="246" y="166" width="188" height="9" rx="2" fill="#8B5E34" stroke="#A47143" stroke-width="1"/>
+        <rect x="258" y="175" width="7" height="37" fill="#475569"/><rect x="415" y="175" width="7" height="37" fill="#475569"/>
         <!-- Monitor -->
-        <rect x="305" y="135" width="56" height="36" rx="3" fill="#1E293B" stroke="#94A3B8" stroke-width="2"/>
-        <!-- Bureaulamp -->
-        <path d="M385,175 L395,142 L372,138" stroke="#CBD5E1" stroke-width="3" fill="none"/>
-        <circle cx="370" cy="140" r="7" fill="${activeOutputs.desk_lamp ? '#FBBF24' : '#475569'}"/>
-        ${activeOutputs.desk_lamp ? '<polygon points="370,142 335,175 400,175" fill="rgba(251,191,36,0.25)"/>' : ''}
-        <!-- WTW Klep -->
-        <rect x="470" y="72" width="70" height="36" rx="5" fill="#1E293B" stroke="${fanOn ? '#22C55E' : '#64748B'}" stroke-width="2"/>
-        <text x="505" y="94" text-anchor="middle" fill="${fanOn ? '#34D399' : '#94A3B8'}" font-family="JetBrains Mono" font-size="10">${fanOn ? 'WTW OPEN' : 'WTW DICHT'}</text>
-        ${env.co2 > 1000 ? `<text x="265" y="112" fill="#F87171" font-family="JetBrains Mono" font-size="11" font-weight="700">⚠ BEDOMPT: ${env.co2} ppm CO₂</text>` : ''}
+        <rect x="284" y="120" width="66" height="38" rx="3" fill="#0B1220" stroke="#94A3B8" stroke-width="2"/>
+        <rect x="288" y="124" width="58" height="30" fill="#1E3A5F"/>
+        <rect x="294" y="130" width="32" height="4" rx="1" fill="#60A5FA"/><rect x="294" y="138" width="44" height="4" rx="1" fill="#38BDF8" opacity="0.7"/>
+        <rect x="313" y="158" width="8" height="8" fill="#64748B"/>
+        <!-- Zwenkarm Bureaulamp -->
+        ${deskLamp ? `
+          <polygon points="384,126 336,166 428,166" fill="url(#g1-led-cone)"/>
+          <circle cx="384" cy="126" r="28" fill="url(#g1-warm-glow)"/>
+        ` : ''}
+        <rect x="400" y="162" width="18" height="4" rx="1.5" fill="#94A3B8"/>
+        <path d="M409,162 L418,136 L390,122" stroke="#CBD5E1" stroke-width="2.6" fill="none" stroke-linejoin="round"/>
+        <polygon points="378,128 394,118 398,126 382,134" fill="${deskLamp ? '#FBBF24' : '#475569'}" stroke="#CBD5E1" stroke-width="1"/>
       `;
     } else {
-      // Attic with washing machine & water pipes
+      // MISSIE 4: ZOLDER MET SCHUINE KAP, WASMACHINE, LEIDING & VORST
+      const freezing = env.temp < 4;
+      shell = `
+        <rect x="42" y="24" width="516" height="202" rx="7" fill="#0E151D" stroke="#3B4958" stroke-width="3"/>
+        <!-- Schuine zolderkap met houten gordingen -->
+        <polygon points="44,112 300,26 556,112 556,212 44,212" fill="#16202B" stroke="#5C4430" stroke-width="3"/>
+        <line x1="168" y1="71" x2="432" y2="71" stroke="#4A3728" stroke-width="5"/>
+        <rect x="44" y="212" width="512" height="12" fill="url(#g1-wood-floor)"/>
+      `;
       roomSpecific = `
-        <!-- Waterleiding langs muur -->
-        <line x1="80" y1="195" x2="520" y2="195" stroke="${frostOn ? '#F97316' : (env.temp < 4 ? '#38BDF8' : '#64748B')}" stroke-width="8"/>
-        <text x="85" y="183" fill="${frostOn ? '#FDBA74' : '#94A3B8'}" font-family="JetBrains Mono" font-size="10">
-          WATERLEIDING (${env.temp.toFixed(1)} °C) ${frostOn ? '· VERWARMINGSLINT AAN 🔥' : ''}
+        <!-- Dakraam links in schuine kap -->
+        <polygon points="126,84 186,64 194,82 134,102" fill="url(#${skyGradId})" stroke="#94A3B8" stroke-width="2"/>
+        <!-- Zolder-thermometer -->
+        <rect x="242" y="82" width="116" height="34" rx="5" fill="#0F172A" stroke="${freezing ? '#38BDF8' : '#475569'}" stroke-width="1.5"/>
+        <text x="300" y="95" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8">ZOLDERTEMP</text>
+        <text x="300" y="110" text-anchor="middle" fill="${freezing ? '#38BDF8' : '#F8FAFC'}" font-family="JetBrains Mono" font-size="12" font-weight="700">
+          ${env.temp.toFixed(1)} °C ${freezing ? '❄ VORST!' : ''}
         </text>
-        <!-- Magneetklep links -->
-        <rect x="115" y="178" width="44" height="32" rx="4" fill="${valveClosed ? '#991B1B' : '#1E293B'}" stroke="${valveClosed ? '#F87171' : '#94A3B8'}" stroke-width="2"/>
-        <text x="137" y="198" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="9">${valveClosed ? 'DICHT!' : 'OPEN'}</text>
-        <!-- Wasmachine -->
-        <rect x="330" y="135" width="76" height="92" rx="6" fill="#E2E8F0" stroke="#64748B" stroke-width="2"/>
-        <circle cx="368" cy="184" r="22" fill="#1E293B" stroke="#475569" stroke-width="3"/>
+
+        <!-- Waterleiding langs knieschot + spiraal-verwarmingslint -->
+        <line x1="66" y1="186" x2="534" y2="186" stroke="${frostOn ? '#EA580C' : (freezing ? '#38BDF8' : '#64748B')}" stroke-width="9" stroke-linecap="round"/>
+        ${frostOn ? `
+          <path d="M168,181 L182,191 M196,181 L210,191 M224,181 L238,191 M252,181 L266,191 M280,181 L294,191 M308,181 L322,191 M444,181 L458,191 M472,181 L486,191"
+                stroke="#FDE047" stroke-width="2.5" stroke-linecap="round" class="g1-pulse"/>
+          <text x="246" y="172" text-anchor="middle" fill="#FDBA74" font-family="JetBrains Mono" font-size="9" font-weight="700">VERWARMINGSLINT ACTIEF</text>
+        ` : (freezing ? `
+          <text x="246" y="172" text-anchor="middle" fill="#7DD3FC" font-family="JetBrains Mono" font-size="9" font-weight="700">❄ LEIDING DREIGT TE BEVRIEZEN!</text>
+        ` : '')}
+
+        <!-- Gemotoriseerde Hoofdkraan Magneetklep links + Sirene -->
+        <g transform="translate(124, 186)">
+          <rect x="-26" y="-22" width="52" height="34" rx="5" fill="${valveClosed ? '#7F1D1D' : '#1E293B'}" stroke="${valveClosed ? '#F87171' : '#94A3B8'}" stroke-width="2"/>
+          <rect x="-6" y="-30" width="12" height="8" fill="#94A3B8"/>
+          <line x1="-16" y1="-30" x2="16" y2="-30" stroke="${valveClosed ? '#EF4444' : '#22C55E'}" stroke-width="4" stroke-linecap="round"/>
+          <text x="0" y="-1" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono" font-size="8.5" font-weight="700">KLEP</text>
+          <text x="0" y="9" text-anchor="middle" fill="${valveClosed ? '#FCA5A5' : '#86EFAC'}" font-family="JetBrains Mono" font-size="8">${valveClosed ? 'DICHT!' : 'OPEN'}</text>
+        </g>
+        ${valveClosed ? `
+          <g transform="translate(124, 134)" class="g1-blink">
+            <circle cx="0" cy="0" r="14" fill="#EF4444" opacity="0.3"/>
+            <path d="M-8,6 L-6,-6 H6 L8,6 Z" fill="#EF4444"/>
+            <text x="0" y="-11" text-anchor="middle" fill="#FCA5A5" font-family="JetBrains Mono" font-size="8.5" font-weight="700">ALARM!</text>
+          </g>
+        ` : ''}
+
+        <!-- Wasmachine + losgeschoten slang + vloer-leksensor -->
+        <rect x="352" y="122" width="76" height="90" rx="6" fill="#E2E8F0" stroke="#64748B" stroke-width="2"/>
+        <line x1="352" y1="140" x2="428" y2="140" stroke="#94A3B8" stroke-width="1.5"/>
+        <rect x="358" y="127" width="20" height="8" rx="1.5" fill="#CBD5E1" stroke="#64748B" stroke-width="1"/>
+        <circle cx="414" cy="131" r="4" fill="#475569"/>
+        <circle cx="390" cy="174" r="22" fill="#1E293B" stroke="#64748B" stroke-width="3.5"/>
+        <path d="M374,176 Q390,166 406,176 A16,16 0 0 1 374,176 Z" fill="#38BDF8" opacity="0.45"/>
+
+        <!-- Vloer-waterlekkagesensor rechts naast wasmachine -->
+        <rect x="448" y="203" width="38" height="9" rx="2" fill="#0F172A" stroke="${env.leak ? '#EF4444' : '#22C55E'}" stroke-width="1.5"/>
+        <text x="467" y="199" text-anchor="middle" fill="${env.leak ? '#FCA5A5' : '#86EFAC'}" font-family="JetBrains Mono" font-size="8" font-weight="700">
+          ${env.leak ? 'SONDE: NAT' : 'DROOG'}
+        </text>
+
         ${env.leak ? `
-          <ellipse cx="368" cy="232" rx="75" ry="10" fill="${valveClosed ? 'rgba(56,189,248,0.35)' : '#0284C7'}"/>
-          <text x="305" y="122" fill="#F87171" font-family="JetBrains Mono" font-size="11" font-weight="700">
-            ${valveClosed ? '✓ LEK GESTOPT DOOR KLEP!' : '🚨 WATER STROOMT OVER ZOLDER!'}
+          <ellipse cx="424" cy="215" rx="${valveClosed ? 42 : 76}" ry="6" fill="${valveClosed ? '#38BDF8' : '#0284C7'}" opacity="${valveClosed ? 0.45 : 0.88}"/>
+          ${!valveClosed ? `
+            <path d="M428,162 Q452,150 462,210 M428,162 Q442,168 444,212" stroke="#38BDF8" stroke-width="3" fill="none" stroke-dasharray="6 4" class="g1-spray"/>
+          ` : ''}
+          <rect x="312" y="96" width="224" height="19" rx="4" fill="${valveClosed ? '#14532D' : '#7F1D1D'}"/>
+          <text x="424" y="109" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono" font-size="9" font-weight="700">
+            ${valveClosed ? '✓ HOOFDKRAAN DICHT · LEK GESTOPT' : '🚨 SLANG LOS: 15 L/MIN OVER VLOER!'}
           </text>
         ` : ''}
       `;
     }
 
-    const anyActive = Object.keys(activeOutputs).length > 0;
-    svg.innerHTML = `
-      <!-- Kamer kader -->
-      <rect x="55" y="38" width="490" height="192" rx="6" fill="#161F28" stroke="#3B4958" stroke-width="2.5"/>
-      <!-- Plafondlamp gloed indien closet_led -->
-      ${activeOutputs.closet_led ? '<circle cx="250" cy="68" r="85" fill="rgba(251,191,36,0.22)"/>' : ''}
-      <rect x="225" y="39" width="50" height="8" rx="3" fill="${activeOutputs.closet_led ? '#FBBF24' : '#334155'}"/>
+    const sirenBanner = sirenOnly ? `
+      <g class="g1-blink">
+        <rect x="58" y="34" width="166" height="19" rx="4" fill="#78350F" stroke="#FBBF24" stroke-width="1"/>
+        <text x="141" y="47" text-anchor="middle" fill="#FEF08A" font-family="JetBrains Mono" font-size="9" font-weight="700">ZOEMERTJE PIEPT (12V)</text>
+      </g>
+    ` : '';
 
-      ${roomSpecific}
+    // DIN-Rail PLC Strook onder de kamer (y = 236..288)
+    const chALive = channelsConfig[0] && evalSensor(channelsConfig[0].sensor, channelsConfig[0].cond, env);
+    const chBLive = channelsConfig[1] && evalSensor(channelsConfig[1].sensor, channelsConfig[1].cond, env);
 
-      <!-- Bewoner icoon wanneer motion=true -->
-      ${env.motion ? `
-        <g transform="translate(205, 158)">
-          <circle cx="0" cy="0" r="10" fill="#FBBF24"/>
-          <path d="M-12,32 C-12,15 12,15 12,32 Z" fill="#FBBF24"/>
-          <text x="-26" y="46" fill="#FDE68A" font-family="JetBrains Mono" font-size="9">AANWEZIG</text>
-        </g>
+    const dinPlcBar = `
+      <!-- 35mm Metalen DIN-rail -->
+      <rect x="56" y="257" width="488" height="10" rx="2" fill="#2A3644" stroke="#475569" stroke-width="1"/>
+      <line x1="60" y1="262" x2="540" y2="262" stroke="#141C24" stroke-width="2"/>
+
+      <!-- Bedrading Sensor -> PLC -> Actuator -->
+      <path d="M96,226 V262 H208" fill="none" stroke="${anyActive ? '#38BDF8' : '#3A4756'}" stroke-width="2.4" stroke-dasharray="${anyActive ? '6 4' : 'none'}" class="${anyActive ? 'svg-flow-forward' : ''}"/>
+      <path d="M392,262 H504 V226" fill="none" stroke="${anyActive ? '#22C55E' : '#3A4756'}" stroke-width="2.4" stroke-dasharray="${anyActive ? '6 4' : 'none'}" class="${anyActive ? 'svg-flow-forward' : ''}"/>
+      <text x="104" y="251" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">24V INPUT</text>
+      <text x="496" y="251" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">RELAIS OUTPUT</text>
+
+      <!-- DIN-PLC Behuizing met schroefklemmen & kanaal-LEDs -->
+      <rect x="208" y="236" width="184" height="52" rx="6" fill="#1B2530" stroke="${anyActive ? '#4ADE80' : '#526273'}" stroke-width="1.8"/>
+      <!-- Bovenste & onderste schroefklemmen -->
+      ${[222, 238, 254, 346, 362, 378].map((sx) => `
+        <circle cx="${sx}" cy="243" r="3.2" fill="#64748B" stroke="#0F172A" stroke-width="0.8"/>
+        <line x1="${sx - 2}" y1="243" x2="${sx + 2}" y2="243" stroke="#1E293B" stroke-width="1"/>
+      `).join('')}
+      <rect x="218" y="251" width="164" height="29" rx="3" fill="#0F161E" stroke="#2D3B4A" stroke-width="1"/>
+      <circle cx="229" cy="260" r="2.8" fill="#22C55E"/>
+      <text x="236" y="263" fill="#94A3B8" font-family="JetBrains Mono" font-size="7.5">PWR</text>
+      <circle cx="268" cy="260" r="3" fill="${chALive ? '#FBBF24' : '#334155'}"/>
+      <text x="275" y="263" fill="${chALive ? '#FDE68A' : '#64748B'}" font-family="JetBrains Mono" font-size="7.5">CH-A</text>
+      ${channelsConfig.length > 1 ? `
+        <circle cx="312" cy="260" r="3" fill="${chBLive ? '#FBBF24' : '#334155'}"/>
+        <text x="319" y="263" fill="${chBLive ? '#FDE68A' : '#64748B'}" font-family="JetBrains Mono" font-size="7.5">CH-B</text>
       ` : ''}
-
-      ${sirenOnly ? '<text x="72" y="60" fill="#FBBF24" font-family="JetBrains Mono" font-size="11">🔔 PIEP-ZOEMERTJE AAN</text>' : ''}
-
-      <!-- Live DIN-Controller Signaalbalk onderin -->
-      <rect x="235" y="242" width="130" height="28" rx="5" fill="#1E293B" stroke="${anyActive ? '#4ADE80' : '#475569'}" stroke-width="1.8"/>
-      <text x="300" y="260" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="9" font-weight="700">
-        DIN-PLC: ${anyActive ? 'RELAIS AAN' : 'STANDBY'}
+      <text x="300" y="276" text-anchor="middle" fill="${anyActive ? '#86EFAC' : '#CBD5E1'}" font-family="JetBrains Mono" font-size="8.5" font-weight="700">
+        DIN-PLC: ${anyActive ? 'RELAIS GESLOTEN' : 'STANDBY'}
       </text>
-      <line x1="85" y1="256" x2="235" y2="256" stroke="${anyActive ? '#38BDF8' : '#334155'}" stroke-width="2.2" class="${anyActive ? 'svg-flow-forward' : ''}"/>
-      <line x1="365" y1="256" x2="515" y2="256" stroke="${anyActive ? '#4ADE80' : '#334155'}" stroke-width="2.2" class="${anyActive ? 'svg-flow-forward' : ''}"/>
-      <text x="85" y="250" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">SENSOR INPUT</text>
-      <text x="515" y="250" text-anchor="end" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">ACTUATOR 24V/230V</text>
     `;
+
+    svg.innerHTML = defs + shell + roomSpecific + sirenBanner + dinPlcBar;
   }
 
   function renderChannelsForm() {
@@ -503,7 +756,8 @@
   function previewCurrentState() {
     const lvl = LEVELS[currentLevelIdx];
     const env = lvl.timeline[previewSliceIdx] || lvl.timeline[0];
-    document.getElementById('g1-clock-readout').textContent = `PROEFSTAND: ${env.time} · ${env.label.slice(0, 26)}`;
+    const shortLbl = env.label.length > 34 ? `${env.label.slice(0, 33)}…` : env.label;
+    document.getElementById('g1-clock-readout').textContent = `PROEFSTAND: ${env.time} · ${shortLbl}`;
     renderTelemetry(env);
     renderRoomSvg(currentLevelIdx, env, computeOutputsForEnv(env));
   }

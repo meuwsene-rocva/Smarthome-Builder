@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insluiten in je ELO — Smarthome Builder · MBO College Westpoort</title>
+  <meta name="description" content="Docentenpagina: genereer de iframe-code om Smarthome Builder of een losse game in te sluiten in Canvas, Itslearning, Teams of je eigen site." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <link rel="icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="stylesheet" href="./css/main.css" />
+  <style>
+    .embed-layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.15fr);
+      gap: 1.5rem;
+      align-items: start;
+      margin-top: 1.25rem;
+    }
+    @media (max-width: 960px) { .embed-layout { grid-template-columns: 1fr; } }
+    .embed-field { margin-bottom: 1rem; }
+    .embed-field .control-label { display: block; margin-bottom: 0.35rem; }
+    .embed-choice-grid { display: grid; gap: 0.4rem; }
+    .embed-choice {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.7rem;
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .embed-choice:hover { border-color: var(--ink-muted); }
+    .embed-choice input { accent-color: var(--accent-orange); }
+    .embed-choice .mono { font-size: 0.72rem; color: var(--ink-muted); margin-left: auto; }
+    .embed-choice:has(input:checked) { border-color: var(--ink-primary); background: var(--bg-module); }
+    .embed-toggle-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .embed-code {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      line-height: 1.55;
+      color: #E2E8F0;
+      background: var(--bg-chassis);
+      border: 1px solid #0E1318;
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1rem;
+      box-shadow: var(--shadow-chassis);
+    }
+    .embed-preview-frame {
+      border: 1px solid var(--line-strong);
+      border-radius: var(--radius-lg);
+      background: var(--bg-module);
+      padding: 0.6rem;
+      box-shadow: var(--shadow-module);
+    }
+    .embed-preview-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.2rem 0.3rem 0.6rem;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+    }
+    .embed-preview-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-strong); display: inline-block; }
+    .embed-preview-bar span { margin-left: 0.4rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #embed-preview { width: 100%; height: 760px; border: 0; border-radius: 10px; display: block; transition: height 0.25s ease; }
+    .embed-steps { margin: 0.4rem 0 0; padding-left: 1.1rem; font-size: 0.86rem; color: var(--ink-secondary); }
+    .embed-steps li { margin-bottom: 0.3rem; }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Voor docenten · Insluiten in Canvas, Itslearning, Teams of eigen site</span>
+        <h1>Smarthome Builder insluiten in je ELO</h1>
+        <p>Kies wat je studenten moeten zien, kopieer de code en plak hem in een HTML-/insluitblok. De game past zijn hoogte automatisch aan, zodat er geen dubbele scrollbalken ontstaan.</p>
+      </div>
+    </div>
+
+    <div class="embed-layout">
+      <section class="panel" aria-labelledby="embed-config-title">
+        <div class="panel-header">
+          <span class="panel-title" id="embed-config-title">⚙️ Insluitcode samenstellen</span>
+        </div>
+        <div class="panel-body">
+          <div class="embed-field">
+            <span class="control-label">1. Wat wil je insluiten?</span>
+            <div class="embed-choice-grid" id="embed-choices"></div>
+          </div>
+
+          <div class="embed-field">
+            <span class="control-label">2. Weergave</span>
+            <div class="embed-toggle-row">
+              <label class="embed-choice"><input type="checkbox" id="opt-compact" checked /> Compacte ELO-modus</label>
+              <label class="embed-choice"><input type="checkbox" id="opt-autoheight" checked /> Automatische hoogte</label>
+            </div>
+          </div>
+
+          <div class="embed-field">
+            <label class="control-label" for="embed-code">3. Kopieer deze code</label>
+            <textarea id="embed-code" class="embed-code" readonly spellcheck="false"></textarea>
+            <div style="display:flex;gap:0.6rem;margin-top:0.7rem;flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary" id="btn-copy-embed" style="flex:1;">📋 Kopieer insluitcode</button>
+              <a class="btn" id="btn-open-direct" href="./index.html" target="_blank" rel="noopener">Open los ↗</a>
+            </div>
+          </div>
+
+          <div class="mission-box" style="margin-top:0.4rem;">
+            <div class="mission-label">Tips</div>
+            <ol class="embed-steps">
+              <li>Blokkeert je ELO <code>&lt;script&gt;</code>-tags? Zet dan <em>Automatische hoogte</em> uit; de iframe krijgt dan een vaste hoogte van 900 px.</li>
+              <li>Voortgang wordt per browser opgeslagen. Laat studenten aan het eind het <strong>Voortgangsbewijs</strong> als PDF inleveren.</li>
+              <li>De ⛶-knop rechtsboven opent de game schermvullend.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section aria-label="Live voorbeeld">
+        <div class="embed-preview-frame">
+          <div class="embed-preview-bar"><i></i><i></i><i></i><span id="embed-preview-url">Live voorbeeld</span></div>
+          <iframe id="embed-preview" data-smarthome title="Live voorbeeld Smarthome Builder" src="about:blank"></iframe>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    MBO College Westpoort · Smarthome Builder · <a href="./index.html" style="text-decoration:underline;">Terug naar het leerpad</a>
+  </footer>
+
+  <script src="./js/core.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      SHCore.renderTopbar('embed', false);
+
+      const PUBLIC_BASE = 'https://meuwsene-rocva.github.io/Smarthome-Builder/';
+      const base = /github\.io$/.test(window.location.hostname)
+        ? window.location.href.replace(/embed\.html.*$/, '')
+        : PUBLIC_BASE;
+
+      const targets = [{ file: 'index.html', label: 'Volledig leerpad (alle 5 games)', tag: 'START' }]
+        .concat(SHCore.GAMES_META.map((g) => ({ file: g.file, label: `Game ${g.num}: ${g.shortTitle}`, tag: g.complexity.split('·')[0].trim() })));
+
+      let selected = targets[0].file;
+      const choices = document.getElementById('embed-choices');
+      choices.innerHTML = targets.map((t, i) => `
+        <label class="embed-choice">
+          <input type="radio" name="embed-target" value="${t.file}" ${i === 0 ? 'checked' : ''} />
+          <span>${t.label}</span>
+          <span class="mono">${t.tag}</span>
+        </label>`).join('');
+
+      const codeEl = document.getElementById('embed-code');
+      const preview = document.getElementById('embed-preview');
+      const compactEl = document.getElementById('opt-compact');
+      const autoEl = document.getElementById('opt-autoheight');
+
+      function build() {
+        const compact = compactEl.checked;
+        const auto = autoEl.checked;
+        const publicUrl = base + selected + (compact ? '?embed=1' : '');
+        const iframe = `<iframe data-smarthome src="${publicUrl}" title="Smarthome Builder — MBO College Westpoort" style="width:100%;height:900px;border:0;border-radius:12px;" allow="fullscreen" loading="lazy"></iframe>`;
+        const script = `
+<script>
+  window.addEventListener('message', function (e) {
+    if (!e.data || e.data.type !== 'sh-resize') return;
+    document.querySelectorAll('iframe[data-smarthome]').forEach(function (f) {
+      if (f.contentWindow === e.source) f.style.height = e.data.height + 'px';
+    });
+  });
+<\/script>`;
+        codeEl.value = iframe + (auto ? '\n' + script.trim() : '');
+
+        const localUrl = './' + selected + (compact ? '?embed=1' : '');
+        if (preview.getAttribute('src') !== localUrl) {
+          preview.style.height = '760px';
+          preview.setAttribute('src', localUrl);
+        }
+        document.getElementById('embed-preview-url').textContent = publicUrl;
+        document.getElementById('btn-open-direct').href = './' + selected;
+      }
+
+      choices.addEventListener('change', (e) => {
+        if (e.target.name === 'embed-target') {
+          SHCore.SHAudio.click();
+          selected = e.target.value;
+          build();
+        }
+      });
+      [compactEl, autoEl].forEach((el) => el.addEventListener('change', () => { SHCore.SHAudio.click(); build(); }));
+
+      window.addEventListener('message', (e) => {
+        if (!autoEl.checked || !e.data || e.data.type !== 'sh-resize') return;
+        if (e.source === preview.contentWindow) preview.style.height = Math.min(4000, e.data.height) + 'px';
+      });
+
+      document.getElementById('btn-copy-embed').addEventListener('click', () => {
+        const btn = document.getElementById('btn-copy-embed');
+        const done = () => {
+          SHCore.SHAudio.success();
+          btn.textContent = '✓ Gekopieerd!';
+          setTimeout(() => { btn.textContent = '📋 Kopieer insluitcode'; }, 1800);
+        };
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(codeEl.value).then(done).catch(() => { codeEl.select(); document.execCommand('copy'); done(); });
+        } else {
+          codeEl.select();
+          document.execCommand('copy');
+          done();
+        }
+      });
+
+      build();
+    })();
+  </script>
+</body>
+</html>

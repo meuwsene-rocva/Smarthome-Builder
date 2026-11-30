@@ -7,6 +7,78 @@
 
   SHCore.renderTopbar('hub', false);
 
+  /* Mini-blueprint illustraties per game (geanimeerd bij hover op de kaart) */
+  const GAME_TILES = {
+    sensoren: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <defs><radialGradient id="tg1-glow"><stop offset="0" stop-color="#FEF3C7" stop-opacity="0.9"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient></defs>
+        <rect x="16" y="24" width="80" height="56" rx="3" fill="#141B22" stroke="#475666" stroke-width="2"/>
+        <circle cx="74" cy="46" r="22" fill="url(#tg1-glow)" class="t-glow"/>
+        <line x1="74" y1="24" x2="74" y2="36" stroke="#64748B" stroke-width="1.5"/>
+        <path d="M67 36 H81 L84 42 H64 Z" fill="#94A3B8"/>
+        <circle cx="74" cy="45" r="3.5" fill="#FEF3C7"/>
+        <path d="M22 32 a6 6 0 0 1 12 0 Z" fill="#E2E8F0" transform="rotate(180 28 29)"/>
+        <path class="t-wave" d="M24 38 Q28 44 32 38 M21 43 Q28 52 35 43" stroke="#2DD4BF" stroke-width="1.8" fill="none"/>
+        <rect x="38" y="88" width="36" height="14" rx="2" fill="#24303C" stroke="#64748B"/>
+        <circle cx="45" cy="95" r="2" fill="#22C55E" class="t-blink"/><circle cx="52" cy="95" r="2" fill="#FBBF24"/>
+        <rect x="58" y="92" width="12" height="6" rx="1" fill="#0E141A"/>
+        <path d="M28 80 V95 H38 M74 88 V80" stroke="#2DD4BF" stroke-width="1.5" stroke-dasharray="3 2" fill="none" class="t-flow"/>
+      </svg>`,
+    protocollen: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <g stroke="#475666" stroke-width="1.6">
+          <line x1="56" y1="58" x2="24" y2="34"/><line x1="56" y1="58" x2="88" y2="30"/><line x1="56" y1="58" x2="86" y2="84"/>
+          <line x1="24" y1="34" x2="22" y2="86"/><line x1="88" y1="30" x2="56" y2="20"/>
+        </g>
+        <path d="M56 58 L86 84" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="4 3" class="t-flow"/>
+        <path d="M56 58 L24 34 L22 86" stroke="#2DD4BF" stroke-width="2" stroke-dasharray="4 3" fill="none" class="t-flow"/>
+        <circle cx="56" cy="58" r="16" fill="none" stroke="#E50124" stroke-width="1.5" opacity="0.5" class="t-ring"/>
+        <circle cx="56" cy="58" r="8" fill="#E50124"/>
+        <circle cx="24" cy="34" r="6" fill="#2DD4BF"/><circle cx="88" cy="30" r="6" fill="#2DD4BF"/><circle cx="86" cy="84" r="6" fill="#2DD4BF"/>
+        <circle cx="22" cy="86" r="5" fill="#141B22" stroke="#FBBF24" stroke-width="2"/><circle cx="56" cy="20" r="5" fill="#141B22" stroke="#FBBF24" stroke-width="2"/>
+        <text x="64" y="100" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="9">-72dBm</text>
+      </svg>`,
+    logica: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <line x1="14" y1="44" x2="40" y2="44" stroke="#2DD4BF" stroke-width="2.5"/>
+        <line x1="14" y1="70" x2="40" y2="70" stroke="#FBBF24" stroke-width="2.5"/>
+        <circle cx="14" cy="44" r="4" fill="#2DD4BF"/><circle cx="14" cy="70" r="4" fill="#FBBF24" class="t-blink"/>
+        <path d="M40 32 H58 A25 25 0 0 1 58 82 H40 Z" fill="#141B22" stroke="#F4F1EA" stroke-width="2.5"/>
+        <text x="56" y="61" text-anchor="middle" fill="#F4F1EA" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">EN</text>
+        <line x1="83" y1="57" x2="98" y2="57" stroke="#22C55E" stroke-width="2.5" stroke-dasharray="4 3" class="t-flow"/>
+        <circle cx="100" cy="57" r="5" fill="#22C55E" class="t-glow"/>
+        <text x="16" y="98" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="9">ALS · DAN</text>
+      </svg>`,
+    debugger: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <rect x="14" y="18" width="66" height="70" rx="4" fill="#0E141A" stroke="#475666" stroke-width="1.5"/>
+        <rect x="22" y="28" width="42" height="4" rx="2" fill="#475666"/>
+        <rect x="22" y="38" width="50" height="4" rx="2" fill="#475666"/>
+        <rect x="22" y="48" width="36" height="4" rx="2" fill="#EF4444" class="t-blink"/>
+        <rect x="22" y="58" width="46" height="4" rx="2" fill="#475666"/>
+        <rect x="22" y="68" width="30" height="4" rx="2" fill="#475666"/>
+        <circle cx="74" cy="70" r="16" fill="#141B22" fill-opacity="0.8" stroke="#F4F1EA" stroke-width="4"/>
+        <line x1="86" y1="82" x2="98" y2="94" stroke="#F4F1EA" stroke-width="6" stroke-linecap="round"/>
+        <ellipse cx="74" cy="71" rx="5" ry="6.5" fill="#E50124" class="t-bug"/>
+        <path d="M69 67 L64 64 M69 72 L63 72 M69 76 L64 79 M79 67 L84 64 M79 72 L85 72 M79 76 L84 79" stroke="#E50124" stroke-width="1.5"/>
+      </svg>`,
+    energie: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <defs><radialGradient id="tg5-glow"><stop offset="0" stop-color="#FEF3C7" stop-opacity="0.9"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="26" cy="26" r="16" fill="url(#tg5-glow)" class="t-glow"/>
+        <circle cx="26" cy="26" r="8" fill="#FDE68A"/>
+        <polygon points="54,44 76,26 98,44" fill="#141B22" stroke="#475666" stroke-width="2"/>
+        <rect x="58" y="44" width="36" height="30" fill="#141B22" stroke="#475666" stroke-width="2"/>
+        <path d="M78 50 L71 61 H76 L73 70 L82 58 H77 Z" fill="#FBBF24"/>
+        <rect x="18" y="62" width="18" height="32" rx="3" fill="#141B22" stroke="#94A3B8" stroke-width="2"/>
+        <rect x="23" y="58" width="8" height="4" rx="1" fill="#94A3B8"/>
+        <rect x="21" y="76" width="12" height="15" rx="1" fill="#22C55E" class="t-fill"/>
+        <path d="M36 30 Q60 26 66 40" stroke="#FBBF24" stroke-width="2" stroke-dasharray="4 3" fill="none" class="t-flow"/>
+        <path d="M36 80 H58" stroke="#22C55E" stroke-width="2" stroke-dasharray="4 3" fill="none" class="t-flow"/>
+        <text x="58" y="96" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="9">3×25A</text>
+      </svg>`
+  };
+
   const demoState = {
     motion: false,
     night: false,
@@ -50,17 +122,34 @@
     zigbeeLine.setAttribute('opacity', demoState.motion ? '1' : '0.3');
     zigbeeLine.setAttribute('class', livingShouldLight ? 'svg-flow-forward' : '');
 
-    livingGlow.setAttribute('fill', livingShouldLight ? 'rgba(251, 191, 36, 0.28)' : 'rgba(251, 191, 36, 0)');
-    livingBulb.setAttribute('fill', livingShouldLight ? '#FBBF24' : '#334155');
+    livingGlow.setAttribute('opacity', livingShouldLight ? '0.75' : '0');
+    livingBulb.setAttribute('fill', livingShouldLight ? '#FEF3C7' : '#334155');
 
-    cloudGlow.setAttribute('fill', cloudShouldLight ? 'rgba(251, 191, 36, 0.25)' : 'rgba(251, 191, 36, 0)');
-    cloudBulb.setAttribute('fill', cloudShouldLight ? '#FBBF24' : (demoState.internet ? '#334155' : '#7F1D1D'));
+    cloudGlow.setAttribute('opacity', cloudShouldLight ? '0.7' : '0');
+    cloudBulb.setAttribute('fill', cloudShouldLight ? '#FEF3C7' : (demoState.internet ? '#334155' : '#7F1D1D'));
     cloudLine.setAttribute('stroke', demoState.internet ? '#60A5FA' : '#EF4444');
     cloudLine.setAttribute('opacity', demoState.internet ? '0.85' : '0.9');
     cloudLine.setAttribute('class', cloudShouldLight ? 'svg-flow-forward' : '');
 
-    solar.setAttribute('fill', demoState.night ? '#172536' : '#1D4ED8');
+    const setOp = (id, v) => { const el = document.getElementById(id); if (el) el.setAttribute('opacity', v); };
+    setOp('svg-sky-day', demoState.night ? '0' : '1');
+    setOp('svg-stars', demoState.night ? '1' : '0');
+    setOp('svg-sun', demoState.night ? '0' : '1');
+    setOp('svg-moon', demoState.night ? '1' : '0');
+    setOp('svg-person', demoState.motion ? '1' : '0');
+    setOp('svg-inet-x', demoState.internet ? '0' : '1');
+    setOp('svg-ev-glow', demoState.ev ? '1' : '0');
+
+    solar.setAttribute('opacity', demoState.night ? '0.45' : '1');
     evBolt.setAttribute('fill', demoState.ev ? '#22C55E' : '#475569');
+    const evCable = document.getElementById('svg-ev-cable');
+    if (evCable) {
+      evCable.setAttribute('stroke', demoState.ev ? '#22C55E' : '#64748B');
+      evCable.setAttribute('stroke-dasharray', demoState.ev ? '5 3' : '');
+      evCable.setAttribute('class', demoState.ev ? 'svg-flow-forward' : '');
+    }
+    const evSoc = document.getElementById('svg-ev-soc');
+    if (evSoc) evSoc.setAttribute('width', demoState.ev ? '38' : '12');
 
     // Power calculation
     const solarGen = demoState.night ? 0 : -2.8;
@@ -133,10 +222,11 @@
     }
 
     const listEl = document.getElementById('games-ladder-list');
-    listEl.innerHTML = SHCore.GAMES_META.map((g) => {
+    listEl.innerHTML = SHCore.GAMES_META.map((g, gi) => {
       const gState = st.games[g.id] || { completedLevels: [], stars: 0 };
       const completedCount = gState.completedLevels.length;
       const isComplete = completedCount >= g.totalLevels;
+      const isNext = !isComplete && g.id === nextGame.id;
 
       const starsHtml = [1, 2, 3].map((n) =>
         `<span class="${gState.stars >= n ? 'earned' : ''}">★</span>`
@@ -147,17 +237,27 @@
       const gameXp = SHCore.getGameXp(g.id);
       const maxGameXp = g.totalLevels * 200;
 
+      const pipsHtml = Array.from({ length: g.totalLevels }, (_, i) =>
+        `<span class="mission-pip ${gState.completedLevels.includes(i) ? 'done' : ''}" title="Missie ${i + 1}${gState.completedLevels.includes(i) ? ' voltooid' : ''}"></span>`
+      ).join('');
+
+      const meterHtml = [1, 2, 3, 4, 5].map((n) =>
+        `<span class="cx-bar ${n <= gi + 1 ? 'on' : ''}" style="height:${4 + n * 2.4}px"></span>`
+      ).join('');
+
       return `
-        <article class="game-row-card ${isComplete ? 'completed' : ''}" id="card-game-${g.id}">
-          <div class="game-level-badge">
-            <span class="badge-lvl-word">Game</span>
-            <span class="badge-lvl-num">${g.num}</span>
-          </div>
+        <article class="game-row-card ${isComplete ? 'completed' : ''} ${isNext ? 'is-next' : ''}" id="card-game-${g.id}">
+          <a href="./${g.file}" class="game-tile" aria-label="Open Game ${g.num}: ${g.shortTitle}" tabindex="-1">
+            ${GAME_TILES[g.id] || ''}
+            <span class="game-tile-num">${g.num}</span>
+            ${isComplete ? '<span class="game-tile-done" aria-hidden="true">✓</span>' : ''}
+          </a>
 
           <div>
             <div class="game-card-meta">
               <span class="complexity-tag">${g.complexity}</span>
-              <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">${completedCount}/${g.totalLevels} missies · ⚡ ${gameXp}/${maxGameXp} XP</span>
+              <span class="cx-meter" title="Complexiteit ${gi + 1} van 5" aria-label="Complexiteit ${gi + 1} van 5">${meterHtml}</span>
+              <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">⚡ ${gameXp}/${maxGameXp} XP</span>
             </div>
             <h3>${g.title}</h3>
             <p>${g.description}</p>
@@ -166,6 +266,7 @@
 
           <div class="game-card-right">
             <div class="star-display" aria-label="${gState.stars} van 3 sterren">${starsHtml}</div>
+            <div class="mission-pips" aria-label="${completedCount} van ${g.totalLevels} missies">${pipsHtml}<span class="mono">${completedCount}/${g.totalLevels}</span></div>
             <a href="./${g.file}" class="btn ${isComplete ? '' : 'btn-primary'}" id="play-btn-${g.id}">
               ${completedCount > 0 && !isComplete ? 'Verder spelen →' : (isComplete ? 'Opnieuw spelen' : 'Start Game →')}
             </a>
@@ -204,35 +305,51 @@
       const verifyCode = SHCore.getVerificationCode();
       const dateStr = new Date().toLocaleDateString('nl-NL', { day: '2-digit', month: 'long', year: 'numeric' });
 
+      const safeName = student.replace(/[<>&"]/g, '');
       const rowsHtml = SHCore.GAMES_META.map((g) => {
         const gs = st.games[g.id] || { completedLevels: [], stars: 0 };
         const gxp = SHCore.getGameXp(g.id);
+        const pips = Array.from({ length: g.totalLevels }, (_, i) =>
+          `<span class="mission-pip ${gs.completedLevels.includes(i) ? 'done' : ''}"></span>`).join('');
         return `
-          <div style="display:flex;justify-content:space-between;padding:0.45rem 0;border-bottom:1px solid var(--line-subtle);font-size:0.85rem;">
-            <span><strong>Game ${g.num}:</strong> ${g.shortTitle}</span>
-            <span class="mono">${gs.completedLevels.length}/${g.totalLevels} · ⚡ ${gxp} XP · ${'★'.repeat(gs.stars)}${'☆'.repeat(3 - gs.stars)}</span>
-          </div>
-        `;
+          <tr>
+            <td><span class="cert-num">${g.num}</span>${g.shortTitle}</td>
+            <td><span class="mission-pips">${pips}</span></td>
+            <td class="mono">${gxp} XP</td>
+            <td class="cert-stars">${'★'.repeat(gs.stars)}<span>${'★'.repeat(3 - gs.stars)}</span></td>
+          </tr>`;
       }).join('');
 
       SHCore.showDebriefModal({
         kicker: 'MBO College Westpoort · Smarthome Builder',
-        title: `Certificaat: ${SHCore.getRankTitle()}`,
+        title: 'Voortgangsbewijs Domotica',
         bodyHtml: `
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:0.9rem;background:var(--bg-surface);border:1px solid var(--line-strong);border-radius:10px;margin-bottom:0.8rem;">
-            <div>
-              <div style="font-size:0.76rem;color:var(--ink-muted);text-transform:uppercase;font-family:var(--font-mono);">Student · MBO College Westpoort · Code: ${verifyCode}</div>
-              <div style="font-size:1.15rem;font-weight:700;color:var(--ink-primary);margin:0.2rem 0 0.45rem;">${student.replace(/[<>&]/g, '')}</div>
-              <div style="display:flex;gap:1.1rem;flex-wrap:wrap;font-family:var(--font-mono);font-size:0.79rem;">
-                <span>Missies: <strong>${done}/20</strong></span>
-                <span>Score: <strong>${totalXp} XP</strong></span>
-                <span>Sterren: <strong>${stars}/15</strong></span>
-                <span>Datum: ${dateStr}</span>
+          <div class="cert-sheet" id="cert-sheet">
+            <div class="cert-head">
+              <img src="./assets/mbo-college-westpoort.png" alt="MBO College Westpoort" class="cert-logo" />
+              <div>
+                <div class="cert-org">MBO College Westpoort · Domotica Lab</div>
+                <div class="cert-type">Voortgangsbewijs Smarthome Builder</div>
               </div>
+              <div class="cert-code mono">${verifyCode}</div>
             </div>
-            <img src="./assets/mbo-college-westpoort.png" alt="MBO College Westpoort" style="width:62px;height:62px;border-radius:8px;flex-shrink:0;" />
+            <p class="cert-intro">Hierbij wordt verklaard dat</p>
+            <div class="cert-name">${safeName}</div>
+            <p class="cert-intro">de rang <strong>${SHCore.getRankTitle()}</strong> heeft behaald in de interactieve smarthome-leerlijn.</p>
+            <div class="cert-stats">
+              <div><span class="cert-stat-val">${done}<small>/20</small></span><span class="cert-stat-lbl">Missies</span></div>
+              <div><span class="cert-stat-val">${totalXp}</span><span class="cert-stat-lbl">XP Score</span></div>
+              <div><span class="cert-stat-val">${stars}<small>/15</small></span><span class="cert-stat-lbl">Sterren</span></div>
+            </div>
+            <table class="cert-table">
+              <thead><tr><th>Game</th><th>Missies</th><th>XP</th><th>Sterren</th></tr></thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+            <div class="cert-foot">
+              <div><span class="cert-line"></span>Datum: ${dateStr}</div>
+              <div><span class="cert-line"></span>Paraaf docent</div>
+            </div>
           </div>
-          <div>${rowsHtml}</div>
         `,
         lessonHtml: done >= 20
           ? 'Gefeliciteerd! Je hebt alle 5 smarthome-lagen volledig doorgrond: van basis I/O en RF-mesh tot booleaanse logica, race-condition debugging en 3×25A energie-architectuur.'

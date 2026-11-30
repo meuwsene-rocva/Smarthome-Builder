@@ -56,6 +56,23 @@
       margin-top: 0.22rem;
       accent-color: var(--accent-orange);
     }
+    @keyframes g4FlowDown { from { stroke-dashoffset: 20; } to { stroke-dashoffset: 0; } }
+    @keyframes g4FlowUp { from { stroke-dashoffset: 0; } to { stroke-dashoffset: 20; } }
+    @keyframes g4Spark {
+      0%, 100% { opacity: 0.95; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.86); }
+    }
+    #g4-house-svg .g4-cool-stream { animation: g4FlowDown 0.8s linear infinite; }
+    #g4-house-svg .g4-heat-stream { animation: g4FlowUp 0.9s linear infinite; }
+    #g4-house-svg .g4-spark { transform-box: fill-box; transform-origin: center; animation: g4Spark 0.7s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      #g4-house-svg .g4-cool-stream,
+      #g4-house-svg .g4-heat-stream,
+      #g4-house-svg .g4-spark,
+      #g4-house-svg .svg-flow-forward {
+        animation: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -86,8 +103,8 @@
             <span id="g4-live-badge" style="color:#F87171;">STATUS: SYSTEEMFOUT ACTIEF</span>
           </div>
 
-          <div style="padding:1rem;">
-            <svg id="g4-house-svg" viewBox="0 0 600 245" width="100%" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
+          <div style="padding:0.9rem 1rem;">
+            <svg id="g4-house-svg" viewBox="0 0 600 262" width="100%" role="img" aria-label="Live storingsvisualisatie van het smarthome" style="display:block;background:#0D1319;border-radius:10px;border:1px solid #2A3542;"></svg>
           </div>
 
           <div class="active-rules-box" id="g4-rules-code"></div>

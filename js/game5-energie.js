@@ -248,7 +248,7 @@
     fill.style.width = `${pct}%`;
     fill.style.background = stateSnap.tripped || Math.abs(stateSnap.currentPeakKw) > day.breakerMaxKw
       ? '#EF4444'
-      : (pct > 82 ? '#F59E0B' : '#22C55E');
+      : (pct > 82 ? '#FBBF24' : '#22C55E');
 
     document.getElementById('g5-breaker-label').textContent =
       `PIEK OP HOOFDZEKERING: ${stateSnap.currentPeakKw >= 0 ? '+' : ''}${stateSnap.currentPeakKw.toFixed(1)} kW (${pct}%)`;
@@ -257,19 +257,214 @@
 
   let fastSimG5 = false;
 
+  /* ---------- Presentatie-helpers (alleen rendering, geen simulatielogica) ---------- */
+  const G5_MONO = "'JetBrains Mono', ui-monospace, monospace";
+  const G5C = {
+    chassis: '#181F26', deep: '#11171D', well: '#0D1217', line: '#2C3947', ink: '#E2E8F0',
+    muted: '#8B9AA8', dim: '#475569', crimson: '#E50124', paper: '#F4F1EA',
+    amber: '#FBBF24', teal: '#2DD4BF', green: '#22C55E', blue: '#60A5FA', red: '#EF4444', heat: '#F87171'
+  };
+  const g5Clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  function g5Text(x, y, str, o = {}) {
+    return `<text x="${x}" y="${y}" font-family="${G5_MONO}" font-size="${o.size || 9}" fill="${o.fill || G5C.ink}"` +
+      `${o.weight ? ` font-weight="${o.weight}"` : ''}${o.anchor ? ` text-anchor="${o.anchor}"` : ''}` +
+      `${o.ls ? ` letter-spacing="${o.ls}"` : ''}${o.cls ? ` class="${o.cls}"` : ''}>${str}</text>`;
+  }
+
   function renderTariffStrip(day, activeIdx) {
     const strip = document.getElementById('g5-tariff-strip');
     if (!strip) return;
+    const maxPos = Math.max(0.01, ...day.blocks.map((b) => Math.max(0, b.price)));
+    const maxNeg = Math.max(0, ...day.blocks.map((b) => Math.max(0, -b.price)));
+    const span = maxPos + maxNeg;
+    const zeroPct = (maxNeg / span) * 100; // nul-lijn vanaf onderkant
     strip.innerHTML = day.blocks.map((b, idx) => {
-      const priceColor = b.price < 0 ? '#34D399' : (b.price >= 0.35 ? '#F87171' : (b.price <= 0.18 ? '#86EFAC' : '#CBD5E1'));
+      const tone = b.price < 0 ? 'neg' : (b.price >= 0.35 ? 'high' : (b.price <= 0.18 ? 'low' : 'mid'));
+      const hPct = (Math.abs(b.price) / span) * 100;
+      const barStyle = b.price >= 0
+        ? `bottom:${zeroPct}%;height:${Math.max(4, hPct)}%;`
+        : `top:${100 - zeroPct}%;height:${Math.max(4, hPct)}%;`;
+      const state = idx === activeIdx ? 'active' : (activeIdx >= 0 && idx < activeIdx ? 'past' : '');
       return `
-        <div class="tariff-slot ${idx === activeIdx ? 'active' : ''}">
-          <div style="color:#94A3B8;">${b.time.replace(/:00/g, '')}u</div>
-          <div style="font-weight:700;color:${priceColor};margin:0.12rem 0;">€${b.price.toFixed(2)}</div>
-          <div style="color:#FBBF24;font-size:0.64rem;">☀️ ${b.pvKw.toFixed(1)}kW</div>
+        <div class="tariff-slot ${state}" title="${b.label}">
+          <div class="ts-time">${b.time.replace(/:00/g, '')}u</div>
+          <div class="ts-bar">
+            ${maxNeg > 0 ? `<i class="ts-zero" style="bottom:${zeroPct}%;"></i>` : ''}
+            <span class="ts-fill ${tone}" style="${barStyle}"></span>
+          </div>
+          <div class="ts-price ${tone}">€${b.price.toFixed(2)}</div>
+          <div class="ts-pv"><span class="ts-sun ${b.pvKw > 0 ? 'on' : ''}"></span>${b.pvKw.toFixed(1)} kW</div>
         </div>
       `;
     }).join('');
+  }
+
+  /* --- Iconen (40×68 icon-well, middelpunt cx/cy) --- */
+  function g5IconSolar(cx, cy, on) {
+    const sun = on ? G5C.amber : G5C.dim;
+    const rays = on ? Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4;
+      return `<line x1="${(cx + 9 + Math.cos(a) * 8).toFixed(1)}" y1="${(cy - 18 + Math.sin(a) * 8).toFixed(1)}" x2="${(cx + 9 + Math.cos(a) * 11).toFixed(1)}" y2="${(cy - 18 + Math.sin(a) * 11).toFixed(1)}" stroke="${G5C.amber}" stroke-width="1.4" stroke-linecap="round"/>`;
+    }).join('') : '';
+    const panelStroke = on ? G5C.blue : G5C.dim;
+    let cells = '';
+    [1 / 3, 2 / 3].forEach((t) => {
+      cells += `<line x1="${cx - 17 + 30 * t}" y1="${cy + 12}" x2="${cx - 11 + 18 * t}" y2="${cy - 6}" stroke="${panelStroke}" stroke-width="0.8" opacity="0.7"/>`;
+    });
+    cells += `<line x1="${cx - 14}" y1="${cy + 3}" x2="${cx + 10}" y2="${cy + 3}" stroke="${panelStroke}" stroke-width="0.8" opacity="0.7"/>`;
+    return `
+      <g class="${on ? 'g5-sun-spin' : ''}" style="transform-origin:${cx + 9}px ${cy - 18}px">${rays}</g>
+      <circle cx="${cx + 9}" cy="${cy - 18}" r="5.5" fill="${sun}"/>
+      <polygon points="${cx - 17},${cy + 12} ${cx + 13},${cy + 12} ${cx + 7},${cy - 6} ${cx - 11},${cy - 6}" fill="#17283A" stroke="${panelStroke}" stroke-width="1.3" stroke-linejoin="round"/>
+      ${cells}
+      <line x1="${cx - 2}" y1="${cy + 12}" x2="${cx - 2}" y2="${cy + 22}" stroke="#94A3B8" stroke-width="1.6"/>
+      <line x1="${cx - 10}" y1="${cy + 22.5}" x2="${cx + 6}" y2="${cy + 22.5}" stroke="#94A3B8" stroke-width="1.6" stroke-linecap="round"/>
+    `;
+  }
+
+  function g5IconPylon(cx, cy, color) {
+    return `
+      <path d="M${cx - 11},${cy + 24} L${cx - 3},${cy - 22} L${cx + 3},${cy - 22} L${cx + 11},${cy + 24}
+               M${cx - 15},${cy - 13} L${cx + 15},${cy - 13} M${cx - 11},${cy - 3} L${cx + 11},${cy - 3}
+               M${cx - 6},${cy - 3} L${cx + 8},${cy + 10} M${cx + 6},${cy - 3} L${cx - 8},${cy + 10}
+               M${cx - 8},${cy + 10} L${cx + 10},${cy + 24} M${cx + 8},${cy + 10} L${cx - 10},${cy + 24}
+               M${cx - 3},${cy - 13} L${cx + 3},${cy - 3} M${cx + 3},${cy - 13} L${cx - 3},${cy - 3}"
+            fill="none" stroke="${color}" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${cx - 15}" cy="${cy - 11}" r="1.8" fill="${color}"/>
+      <circle cx="${cx + 15}" cy="${cy - 11}" r="1.8" fill="${color}"/>
+      <circle cx="${cx - 11}" cy="${cy - 1}" r="1.6" fill="${color}"/>
+      <circle cx="${cx + 11}" cy="${cy - 1}" r="1.6" fill="${color}"/>
+    `;
+  }
+
+  function g5IconBattery(cx, cy, present, pct, charging) {
+    if (!present) {
+      return `
+        <rect x="${cx - 10}" y="${cy - 20}" width="20" height="44" rx="3.5" fill="none" stroke="${G5C.dim}" stroke-width="1.3" stroke-dasharray="3 3"/>
+        <rect x="${cx - 5}" y="${cy - 24}" width="10" height="4" rx="1" fill="${G5C.dim}"/>
+        <line x1="${cx - 6}" y1="${cy + 8}" x2="${cx + 6}" y2="${cy - 4}" stroke="${G5C.dim}" stroke-width="1.3"/>
+      `;
+    }
+    const fh = 40 * g5Clamp(pct, 0, 1);
+    const col = pct >= 0.5 ? G5C.green : (pct >= 0.2 ? G5C.amber : G5C.red);
+    return `
+      <rect x="${cx - 5}" y="${cy - 24}" width="10" height="4" rx="1" fill="#94A3B8"/>
+      <rect x="${cx - 10}" y="${cy - 20}" width="20" height="44" rx="3.5" fill="${G5C.deep}" stroke="#94A3B8" stroke-width="1.3"/>
+      <rect x="${cx - 7}" y="${(cy + 21 - fh).toFixed(1)}" width="14" height="${fh.toFixed(1)}" rx="1.5" fill="${col}"/>
+      <line x1="${cx - 8}" y1="${cy - 8}" x2="${cx + 8}" y2="${cy - 8}" stroke="${G5C.deep}" stroke-width="1.2"/>
+      <line x1="${cx - 8}" y1="${cy + 2}" x2="${cx + 8}" y2="${cy + 2}" stroke="${G5C.deep}" stroke-width="1.2"/>
+      <line x1="${cx - 8}" y1="${cy + 12}" x2="${cx + 8}" y2="${cy + 12}" stroke="${G5C.deep}" stroke-width="1.2"/>
+      ${charging ? `<path class="g5-pulse" d="M${cx + 1},${cy - 15} L${cx - 5},${cy + 2} L${cx},${cy + 2} L${cx - 2},${cy + 15} L${cx + 5},${cy - 3} L${cx},${cy - 3} Z" fill="${G5C.paper}" stroke="${G5C.deep}" stroke-width="0.8"/>` : ''}
+    `;
+  }
+
+  function g5IconHouse(cx, cy, cooking) {
+    return `
+      <rect x="${cx + 7}" y="${cy - 16}" width="4" height="9" fill="#2A3542"/>
+      ${cooking ? `<path class="g5-steam" d="M${cx + 9},${cy - 19} q -3,-4 0,-7 q 3,-3 0,-7" fill="none" stroke="#94A3B8" stroke-width="1.2" stroke-linecap="round"/>` : ''}
+      <rect x="${cx - 13}" y="${cy - 3}" width="26" height="25" fill="#1B242D" stroke="${G5C.ink}" stroke-width="1.2"/>
+      <path d="M${cx - 17},${cy - 1} L${cx},${cy - 17} L${cx + 17},${cy - 1}" fill="none" stroke="${G5C.ink}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+      <rect x="${cx - 10}" y="${cy + 1}" width="7" height="7" rx="1" fill="${G5C.amber}" opacity="0.85"/>
+      <rect x="${cx + 3}" y="${cy + 1}" width="7" height="7" rx="1" fill="${cooking ? G5C.amber : '#334155'}"/>
+      <rect x="${cx - 4}" y="${cy + 11}" width="8" height="11" rx="1" fill="${G5C.deep}"/>
+    `;
+  }
+
+  function g5IconHeatPump(cx, cy, running, temp) {
+    const fx = cx - 6;
+    const fy = cy + 1;
+    const bladeCol = running ? G5C.heat : G5C.dim;
+    const blades = [0, 120, 240].map((a) =>
+      `<ellipse cx="${fx}" cy="${fy - 4.6}" rx="2.3" ry="4.4" fill="${bladeCol}" transform="rotate(${a} ${fx} ${fy})"/>`
+    ).join('');
+    const frac = g5Clamp((temp - 16) / 8, 0.08, 1);
+    const tCol = temp < 19.5 ? G5C.blue : G5C.green;
+    const fh = 26 * frac;
+    return `
+      <rect x="${cx - 19}" y="${cy - 13}" width="26" height="28" rx="3" fill="#1B242D" stroke="#94A3B8" stroke-width="1.2"/>
+      <circle cx="${fx}" cy="${fy}" r="9.5" fill="${G5C.deep}" stroke="#334155" stroke-width="1"/>
+      <g class="${running ? 'g5-spin' : ''}" style="transform-origin:${fx}px ${fy}px">${blades}</g>
+      <circle cx="${fx}" cy="${fy}" r="1.7" fill="#94A3B8"/>
+      <line x1="${cx - 16}" y1="${cy + 15}" x2="${cx - 16}" y2="${cy + 19}" stroke="#94A3B8" stroke-width="1.4"/>
+      <line x1="${cx + 4}" y1="${cy + 15}" x2="${cx + 4}" y2="${cy + 19}" stroke="#94A3B8" stroke-width="1.4"/>
+      <rect x="${cx + 11}" y="${cy - 22}" width="7" height="34" rx="3.5" fill="${G5C.deep}" stroke="#94A3B8" stroke-width="1"/>
+      <rect x="${cx + 13}" y="${(cy + 12 - fh).toFixed(1)}" width="3" height="${fh.toFixed(1)}" rx="1.5" fill="${tCol}"/>
+      <circle cx="${cx + 14.5}" cy="${cy + 16}" r="5" fill="${tCol}" stroke="${G5C.deep}" stroke-width="1"/>
+    `;
+  }
+
+  function g5IconEv(cx, cy, home, charging) {
+    const y = cy + 8;
+    const stroke = home ? G5C.teal : G5C.dim;
+    return `
+      ${charging ? `<path class="g5-pulse" d="M${cx + 2},${cy - 28} L${cx - 4},${cy - 17} L${cx},${cy - 17} L${cx - 2},${cy - 8} L${cx + 5},${cy - 20} L${cx + 1},${cy - 20} Z" fill="${G5C.amber}"/>` : ''}
+      <path d="M${cx - 19},${y + 4} L${cx - 19},${y - 1} Q${cx - 19},${y - 4} ${cx - 15},${y - 5} L${cx - 9},${y - 6} L${cx - 4},${y - 12}
+               Q${cx - 2},${y - 14} ${cx + 2},${y - 14} L${cx + 8},${y - 14} Q${cx + 11},${y - 14} ${cx + 13},${y - 11} L${cx + 16},${y - 6}
+               Q${cx + 19},${y - 5} ${cx + 19},${y - 2} L${cx + 19},${y + 4} Z"
+            fill="${home ? '#173533' : 'none'}" stroke="${stroke}" stroke-width="1.3" stroke-linejoin="round" ${home ? '' : 'stroke-dasharray="3 2.5"'}/>
+      ${home ? `<path d="M${cx - 7},${y - 6} L${cx - 3},${y - 11.5} L${cx + 1},${y - 11.5} L${cx + 1},${y - 6} Z M${cx + 3},${y - 6} L${cx + 3},${y - 11.5} L${cx + 8},${y - 11.5} L${cx + 12},${y - 6} Z" fill="${G5C.well}"/>` : ''}
+      <circle cx="${cx - 10}" cy="${y + 4}" r="4.3" fill="${G5C.deep}" stroke="${home ? '#94A3B8' : G5C.dim}" stroke-width="1.4"/>
+      <circle cx="${cx + 11}" cy="${y + 4}" r="4.3" fill="${G5C.deep}" stroke="${home ? '#94A3B8' : G5C.dim}" stroke-width="1.4"/>
+    `;
+  }
+
+  /* --- Hardware-kaart (168×84) --- */
+  function g5Card(x, y, o) {
+    const W = 168;
+    const H = 84;
+    const t0 = x + 56;
+    let s = `<g opacity="${o.dim ? 0.45 : 1}">`;
+    s += `<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="10" fill="${G5C.chassis}" stroke="${G5C.line}" stroke-width="1"/>`;
+    s += `<rect x="${x + 6}" y="${y + 6}" width="44" height="${H - 12}" rx="7" fill="${G5C.well}" stroke="#1F2933" stroke-width="1"/>`;
+    s += o.icon;
+    s += `<circle cx="${x + W - 13}" cy="${y + 13}" r="3.2" fill="${o.led}"/>`;
+    s += g5Text(t0, y + 17, o.title, { size: 9, fill: G5C.muted, weight: 700, ls: 0.4 });
+    s += g5Text(t0, y + 37, o.value, { size: 13, fill: o.valueColor || G5C.ink, weight: 700 });
+    if (o.sub) s += g5Text(t0, y + 52, o.sub, { size: 9, fill: o.subColor || G5C.muted });
+    if (o.bar) {
+      const bw = 100;
+      s += `<rect x="${t0}" y="${y + 59}" width="${bw}" height="5" rx="2.5" fill="${G5C.deep}" stroke="#26313C" stroke-width="0.6"/>`;
+      const w = bw * g5Clamp(o.bar.pct, 0, 1);
+      if (w > 0.5) s += `<rect x="${t0}" y="${y + 59}" width="${w.toFixed(1)}" height="5" rx="2.5" fill="${o.bar.color}"/>`;
+      if (o.bar.marker != null) {
+        const mx = (t0 + bw * o.bar.marker).toFixed(1);
+        s += `<line x1="${mx}" y1="${y + 56.5}" x2="${mx}" y2="${y + 66.5}" stroke="${G5C.paper}" stroke-width="1.3"/>`;
+      }
+    }
+    if (o.footer) s += g5Text(t0, y + 77, o.footer, { size: 9, fill: o.footerColor || G5C.muted, weight: 600 });
+    s += '</g>';
+    return s;
+  }
+
+  /* --- Energiestroom met bewegende orbs (CSS dash-animatie, respecteert reduced-motion) --- */
+  function g5Flow(d, kw, color, active, labelPos) {
+    if (!active) {
+      return `<path d="${d}" fill="none" stroke="#26313C" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>`;
+    }
+    const dur = g5Clamp(1.5 - kw * 0.1, 0.4, 1.5).toFixed(2);
+    const sw = g5Clamp(4 + kw * 0.3, 4, 7.5).toFixed(1);
+    const markerId = `g5-arr-${color.slice(1)}`;
+    let s = `<path d="${d}" fill="none" stroke="${color}" stroke-opacity="0.28" stroke-width="3" marker-end="url(#${markerId})"/>`;
+    s += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="0.1 23.9" class="g5-orbs" style="animation-duration:${dur}s"/>`;
+    if (labelPos) {
+      const txt = `${kw.toFixed(1)} kW`;
+      const w = txt.length * 5.6 + 10;
+      s += `<rect x="${(labelPos[0] - w / 2).toFixed(1)}" y="${labelPos[1] - 8}" width="${w.toFixed(1)}" height="15" rx="7.5" fill="${G5C.deep}" stroke="${color}" stroke-opacity="0.55" stroke-width="1"/>`;
+      s += g5Text(labelPos[0], labelPos[1] + 3, txt, { size: 9, fill: color, weight: 700, anchor: 'middle' });
+    }
+    return s;
+  }
+
+  function g5ArcPoint(cx, cy, r, p) {
+    const th = Math.PI * (1 - g5Clamp(p, 0, 1));
+    return [(cx + r * Math.cos(th)).toFixed(2), (cy - r * Math.sin(th)).toFixed(2)];
+  }
+
+  function g5Arc(cx, cy, r, p0, p1) {
+    const a = g5ArcPoint(cx, cy, r, p0);
+    const b = g5ArcPoint(cx, cy, r, p1);
+    return `M${a[0]},${a[1]} A${r},${r} 0 0 1 ${b[0]},${b[1]}`;
   }
 
   function renderGridSvg(day, snap) {
@@ -277,51 +472,179 @@
     const tripped = snap.tripped;
     const isExporting = snap.currentPeakKw < -0.15;
     const isImporting = snap.currentPeakKw > 0.15;
-    const gridFlowClass = tripped ? '' : (isImporting ? 'svg-flow-forward' : (isExporting ? 'svg-flow-reverse' : ''));
-    const gridStroke = tripped ? '#EF4444' : (isExporting ? '#34D399' : '#60A5FA');
+    const absPeak = Math.abs(snap.currentPeakKw);
+    const load = absPeak / day.breakerMaxKw;
+    const over = load > 1;
+    const gaugeCol = tripped || over ? G5C.red : (load > 0.82 ? G5C.amber : G5C.green);
+    const rating = day.breakerMaxKw > 10 ? '3×25A' : '1×35A';
 
-    svg.innerHTML = `
-      <!-- Achtergrond & P1 Meterkast in het midden -->
-      <rect x="245" y="75" width="130" height="75" rx="8" fill="${tripped ? '#451A1A' : '#182430'}" stroke="${tripped ? '#EF4444' : '#38BDF8'}" stroke-width="2.5"/>
-      <text x="310" y="102" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="10.5" font-weight="700">
-        ${tripped ? '💥 ZEKERING UIT!' : 'METERKAST + P1'}
-      </text>
-      <text x="310" y="121" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="9">
-        Max ±${day.breakerMaxKw.toFixed(1)} kW
-      </text>
-      <text x="310" y="138" text-anchor="middle" fill="${snap.p1Broken ? '#F87171' : '#34D399'}" font-family="JetBrains Mono" font-size="8.5" font-weight="700">
-        ${snap.p1Broken ? '⚠ P1-KABEL STORING!' : 'P1 TELEMETRIE OK'}
-      </text>
+    // Waarden voor de kaarten (vallen terug op afgeleide waarden voor de startweergave)
+    const houseKw = snap.houseKw != null ? snap.houseKw : snap.housePlusHpPeak;
+    const hpKw = snap.hpKw != null ? snap.hpKw : Math.max(0, snap.housePlusHpPeak - houseKw);
+    const battKw = snap.battKw || 0;
+    const rawPv = snap.rawPvKw != null ? snap.rawPvKw : snap.pvKw;
+    const carHome = snap.carHome != null ? snap.carHome : day.evPresentDaytime;
+    const battPct = day.hasBattery ? (snap.battKwh || 0) / 10 : 0;
+    const dayPvMax = Math.max(1, ...day.blocks.map((b) => b.pvKw));
+    const live = !tripped;
 
-      <!-- Links-boven: Elektriciteitsnet -->
-      <rect x="28" y="25" width="145" height="58" rx="7" fill="#141E28" stroke="#64748B" stroke-width="2"/>
-      <text x="100" y="47" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🔌 WIJKNET (${snap.priceStr})</text>
-      <text x="100" y="66" text-anchor="middle" fill="${isExporting ? '#34D399' : '#FBBF24'}" font-family="JetBrains Mono" font-size="10.5" font-weight="700">${snap.currentPeakKw >= 0 ? '+' : ''}${snap.currentPeakKw.toFixed(1)} kW</text>
-      <line x1="173" y1="54" x2="245" y2="95" stroke="${gridStroke}" stroke-width="2.6" stroke-dasharray="6 4" class="${gridFlowClass}"/>
+    // Rijen & ankerpunten
+    const L = 10;
+    const R = 442;
+    const rows = [10, 108, 206];
+    const mid = rows.map((r) => r + 42);
+    const coreY = [100, 150, 200];
+    const leftIn = (i) => `M178,${mid[i]} C212,${mid[i]} 206,${coreY[i]} 240,${coreY[i]}`;
+    const leftOut = (i) => `M240,${coreY[i]} C206,${coreY[i]} 212,${mid[i]} 178,${mid[i]}`;
+    const rightOut = (i) => `M380,${coreY[i]} C414,${coreY[i]} 408,${mid[i]} 442,${mid[i]}`;
+    const rightIn = (i) => `M442,${mid[i]} C408,${mid[i]} 414,${coreY[i]} 380,${coreY[i]}`;
+    const lblL = (i) => [209, (mid[i] + coreY[i]) / 2];
+    const lblR = (i) => [411, (mid[i] + coreY[i]) / 2];
 
-      <!-- Links-onder: Zonnepanelen (+ evt Batterij) -->
-      <rect x="28" y="138" width="145" height="62" rx="7" fill="#141E28" stroke="${snap.pvKw > 0 ? '#FBBF24' : '#475569'}" stroke-width="2"/>
-      <text x="100" y="159" text-anchor="middle" fill="#FDE68A" font-family="JetBrains Mono" font-size="9.5" font-weight="700">☀️ ZON + OPSLAG</text>
-      <text x="100" y="177" text-anchor="middle" fill="#34D399" font-family="JetBrains Mono" font-size="10">Opwek: ${snap.pvKw.toFixed(1)} kW</text>
-      <text x="100" y="192" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono" font-size="8.5">
-        ${day.hasBattery ? `Accu: ${snap.battFlowStr}` : 'Geen thuisaccu'}
-      </text>
-      <line x1="173" y1="168" x2="245" y2="128" stroke="${snap.pvKw > 0 ? '#34D399' : '#475569'}" stroke-width="2.5" class="${!tripped && snap.pvKw > 0 ? 'svg-flow-forward' : ''}"/>
+    const markerColors = [G5C.amber, G5C.teal, G5C.green, G5C.blue, G5C.paper, G5C.heat];
+    const defs = `<defs>${markerColors.map((c) =>
+      `<marker id="g5-arr-${c.slice(1)}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto"><path d="M1,1 L9,5 L1,9 Z" fill="${c}"/></marker>`
+    ).join('')}</defs>`;
 
-      <!-- Rechts-boven: Koken + Warmtepomp -->
-      <rect x="445" y="25" width="150" height="62" rx="7" fill="#141E28" stroke="#64748B" stroke-width="2"/>
-      <text x="520" y="46" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🏠 HUIS & WARMTEPOMP</text>
-      <text x="520" y="64" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="10">Piek: ${snap.housePlusHpPeak.toFixed(1)} kW</text>
-      <text x="520" y="79" text-anchor="middle" fill="${snap.roomTemp < 19.5 ? '#F87171' : '#86EFAC'}" font-family="JetBrains Mono" font-size="8.5">Kamer: ${snap.roomTemp.toFixed(1)} °C</text>
-      <line x1="375" y1="95" x2="445" y2="56" stroke="#94A3B8" stroke-width="2.2" class="${!tripped && snap.housePlusHpPeak > 0 ? 'svg-flow-forward' : ''}"/>
+    // --- Stromen ---
+    let flows = '';
+    const pvOn = live && snap.pvKw > 0.05;
+    flows += g5Flow(leftIn(0), snap.pvKw, G5C.amber, pvOn, pvOn ? lblL(0) : null);
+    if (day.hasBattery && live && Math.abs(battKw) > 0.05) {
+      flows += g5Flow(battKw > 0 ? leftOut(1) : leftIn(1), Math.abs(battKw), G5C.teal, true, lblL(1));
+    } else {
+      flows += g5Flow(leftIn(1), 0, G5C.teal, false);
+    }
+    if (live && isImporting) flows += g5Flow(leftIn(2), absPeak, G5C.blue, true, lblL(2));
+    else if (live && isExporting) flows += g5Flow(leftOut(2), absPeak, G5C.green, true, lblL(2));
+    else flows += g5Flow(leftIn(2), 0, G5C.blue, false);
+    flows += g5Flow(rightOut(0), houseKw, G5C.paper, live && houseKw > 0.05, live && houseKw > 0.05 ? lblR(0) : null);
+    flows += g5Flow(rightOut(1), hpKw, G5C.heat, live && hpKw > 0.05, live && hpKw > 0.05 ? lblR(1) : null);
+    flows += g5Flow(rightOut(2), snap.evKw, G5C.teal, live && snap.evKw > 0.05, live && snap.evKw > 0.05 ? lblR(2) : null);
 
-      <!-- Rechts-onder: EV Laadpaal -->
-      <rect x="445" y="138" width="150" height="62" rx="7" fill="#141E28" stroke="${snap.evKw > 0 ? '#2DD4BF' : '#475569'}" stroke-width="2"/>
-      <text x="520" y="159" text-anchor="middle" fill="#5EEAD4" font-family="JetBrains Mono" font-size="9.5" font-weight="700">🚗 EV LAADPAAL</text>
-      <text x="520" y="177" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="10">Laadt: ${snap.evKw.toFixed(1)} kW</text>
-      <text x="520" y="192" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono" font-size="8.5">Accu: ${Math.round(snap.evSoc)}%</text>
-      <line x1="375" y1="128" x2="445" y2="168" stroke="${snap.evKw > 0 ? '#2DD4BF' : '#475569'}" stroke-width="2.6" class="${!tripped && snap.evKw > 0 ? 'svg-flow-forward' : ''}"/>
+    // --- Kaarten ---
+    const priceCol = snap.priceStr && snap.priceStr.includes('-') ? G5C.green
+      : (parseFloat((snap.priceStr || '').replace('€', '')) >= 0.35 ? G5C.heat : G5C.ink);
+    let cards = '';
+    const curtailed = rawPv - snap.pvKw > 0.05;
+    cards += g5Card(L, rows[0], {
+      title: 'ZONNEPANELEN', icon: g5IconSolar(L + 28, rows[0] + 42, rawPv > 0.05),
+      led: rawPv > 0.05 ? G5C.amber : G5C.dim, dim: tripped,
+      value: `${snap.pvKw.toFixed(1)} kW`, valueColor: snap.pvKw > 0.05 ? G5C.amber : G5C.muted,
+      sub: `dagpiek ${dayPvMax.toFixed(1)} kW`,
+      bar: { pct: snap.pvKw / dayPvMax, color: G5C.amber },
+      footer: curtailed ? `AFGETOPT (${rawPv.toFixed(1)})` : (rawPv > 0.05 ? 'OPWEK ACTIEF' : 'GEEN ZON'),
+      footerColor: curtailed ? G5C.amber : G5C.muted
+    });
+    cards += g5Card(L, rows[1], {
+      title: 'THUISBATTERIJ', icon: g5IconBattery(L + 28, rows[1] + 42, day.hasBattery, battPct, battKw > 0.05 && live),
+      led: day.hasBattery ? (Math.abs(battKw) > 0.05 && live ? G5C.teal : G5C.green) : G5C.dim,
+      dim: !day.hasBattery || tripped,
+      value: day.hasBattery ? `${Math.round(battPct * 100)} %` : 'n.v.t.',
+      valueColor: day.hasBattery ? G5C.teal : G5C.muted,
+      sub: day.hasBattery ? `${(snap.battKwh || 0).toFixed(1)} / 10 kWh` : 'niet geïnstalleerd',
+      bar: day.hasBattery ? { pct: battPct, color: battPct >= 0.5 ? G5C.green : (battPct >= 0.2 ? G5C.amber : G5C.red) } : null,
+      footer: day.hasBattery ? (snap.battFlowStr || 'Rust') : '',
+      footerColor: battKw > 0.05 ? G5C.teal : (battKw < -0.05 ? G5C.amber : G5C.muted)
+    });
+    cards += g5Card(L, rows[2], {
+      title: 'WIJKNET', icon: g5IconPylon(L + 28, rows[2] + 42, tripped ? G5C.dim : (isExporting ? G5C.green : G5C.blue)),
+      led: tripped ? G5C.red : (isExporting ? G5C.green : G5C.blue),
+      value: `${snap.currentPeakKw >= 0 ? '+' : ''}${snap.currentPeakKw.toFixed(1)} kW`,
+      valueColor: tripped ? G5C.red : (isExporting ? G5C.green : G5C.blue),
+      sub: snap.priceStr || '', subColor: priceCol,
+      bar: { pct: load, color: gaugeCol, marker: 1 },
+      footer: tripped ? 'AFGESCHAKELD' : (isImporting ? '◀ AFNAME' : (isExporting ? 'TERUGLEVERING ▶' : 'IN BALANS')),
+      footerColor: tripped ? G5C.red : (isExporting ? G5C.green : G5C.blue)
+    });
+    const cooking = houseKw >= 4;
+    cards += g5Card(R, rows[0], {
+      title: 'HUISHOUDEN', icon: g5IconHouse(R + 28, rows[0] + 42, cooking && live),
+      led: tripped ? G5C.red : (cooking ? G5C.amber : G5C.green), dim: tripped,
+      value: `${houseKw.toFixed(1)} kW`, valueColor: cooking ? G5C.amber : G5C.ink,
+      sub: 'piekvermogen',
+      bar: { pct: houseKw / day.breakerMaxKw, color: cooking ? G5C.amber : '#94A3B8' },
+      footer: cooking ? 'KOOKPIEK!' : 'BASISLAST', footerColor: cooking ? G5C.amber : G5C.muted
+    });
+    const cold = snap.roomTemp < 19.5;
+    cards += g5Card(R, rows[1], {
+      title: 'WARMTEPOMP', icon: g5IconHeatPump(R + 28, rows[1] + 42, hpKw > 0.05 && live, snap.roomTemp),
+      led: tripped ? G5C.red : (hpKw > 0.05 ? G5C.heat : G5C.dim), dim: tripped,
+      value: `${hpKw.toFixed(1)} kW`, valueColor: hpKw > 0.05 ? G5C.heat : G5C.muted,
+      sub: `kamer ${snap.roomTemp.toFixed(1)} °C`, subColor: cold ? G5C.blue : G5C.ink,
+      bar: { pct: (snap.roomTemp - 16) / 8, color: cold ? G5C.blue : G5C.green, marker: (19.5 - 16) / 8 },
+      footer: cold ? 'TE KOUD!' : 'COMFORT OK', footerColor: cold ? G5C.blue : G5C.green
+    });
+    const evCharging = snap.evKw > 0.05 && live;
+    cards += g5Card(R, rows[2], {
+      title: 'EV-LAADPAAL', icon: g5IconEv(R + 28, rows[2] + 42, carHome, evCharging),
+      led: snap.p1Broken ? G5C.red : (evCharging ? G5C.teal : G5C.dim), dim: tripped,
+      value: `${snap.evKw.toFixed(1)} kW`, valueColor: evCharging ? G5C.teal : G5C.muted,
+      sub: `accu ${Math.round(snap.evSoc)}% · doel 80`, subColor: snap.evSoc >= 80 ? G5C.green : G5C.ink,
+      bar: { pct: snap.evSoc / 100, color: snap.evSoc >= 80 ? G5C.green : G5C.teal, marker: 0.8 },
+      footer: snap.p1Broken ? '⚠ P1 SIGNAAL WEG' : (carHome ? (evCharging ? 'LAADT' : 'AUTO THUIS') : 'AUTO OP WERK'),
+      footerColor: snap.p1Broken ? G5C.red : (evCharging ? G5C.teal : G5C.muted)
+    });
+
+    // --- Meterkast-kern met hoofdzekering-gauge ---
+    const cx = 310;
+    const gy = 144;
+    const gr = 44;
+    const needle = g5ArcPoint(cx, gy, gr - 9, load);
+    const dirLabel = tripped ? 'STROOMLOOS' : (isImporting ? 'AFNAME' : (isExporting ? 'TERUGLEVERING' : 'BALANS'));
+    let breakers = '';
+    const modX = [258, 288, 306, 324, 342];
+    modX.forEach((mx, i) => {
+      const mw = i === 0 ? 24 : 16;
+      const down = tripped && i === 0;
+      const off = tripped;
+      breakers += `<rect x="${mx}" y="200" width="${mw}" height="26" rx="2.5" fill="#1B242D" stroke="#3A4756" stroke-width="1"/>`;
+      breakers += `<rect x="${mx + 4}" y="204" width="${mw - 8}" height="18" rx="1.5" fill="${G5C.deep}"/>`;
+      breakers += `<rect x="${mx + 4}" y="${down ? 214 : 204}" width="${mw - 8}" height="8" rx="1.5" fill="${down ? G5C.red : (off ? '#64748B' : G5C.paper)}"/>`;
+    });
+    const timeLabel = snap.blockIdx != null && snap.blockIdx >= 0 ? day.blocks[snap.blockIdx].time : '08:00 · START';
+
+    const core = `
+      <rect x="262" y="8" width="96" height="21" rx="10.5" fill="${G5C.chassis}" stroke="${G5C.line}" stroke-width="1"/>
+      ${g5Text(cx, 22, timeLabel, { size: 9.5, fill: G5C.amber, weight: 700, anchor: 'middle' })}
+      <rect x="240" y="36" width="140" height="228" rx="12" fill="${tripped ? '#24161A' : G5C.deep}" stroke="${tripped ? '#7F1D1D' : G5C.line}" stroke-width="1.2"/>
+      <path d="M240,48 A12,12 0 0 1 252,36 L368,36 A12,12 0 0 1 380,48 L380,64 L240,64 Z" fill="${G5C.chassis}"/>
+      <line x1="240" y1="64" x2="380" y2="64" stroke="${G5C.line}" stroke-width="1"/>
+      <rect x="292" y="61" width="36" height="3" rx="1.5" fill="${G5C.crimson}"/>
+      ${g5Text(cx, 54, tripped ? 'ZEKERING UIT!' : 'METERKAST + P1', { size: 10, fill: tripped ? G5C.red : G5C.ink, weight: 700, anchor: 'middle', ls: 0.3 })}
+      ${g5Text(cx, 81, `HOOFDZEKERING ${rating}`, { size: 9, fill: G5C.muted, anchor: 'middle' })}
+      <path d="${g5Arc(cx, gy, gr + 9, 0, 0.82)}" fill="none" stroke="${G5C.green}" stroke-opacity="0.55" stroke-width="2.5"/>
+      <path d="${g5Arc(cx, gy, gr + 9, 0.82, 0.95)}" fill="none" stroke="${G5C.amber}" stroke-opacity="0.8" stroke-width="2.5"/>
+      <path d="${g5Arc(cx, gy, gr + 9, 0.95, 1)}" fill="none" stroke="${G5C.red}" stroke-opacity="0.85" stroke-width="2.5"/>
+      <path d="${g5Arc(cx, gy, gr, 0, 1)}" fill="none" stroke="#232D38" stroke-width="10"/>
+      ${load > 0.005 ? `<path d="${g5Arc(cx, gy, gr, 0, Math.min(load, 1))}" fill="none" stroke="${gaugeCol}" stroke-width="10"/>` : ''}
+      ${[0.25, 0.5, 0.75].map((p) => {
+        const a = g5ArcPoint(cx, gy, gr - 7, p);
+        const b = g5ArcPoint(cx, gy, gr - 3, p);
+        return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#475569" stroke-width="1.2"/>`;
+      }).join('')}
+      <line x1="${cx}" y1="${gy}" x2="${needle[0]}" y2="${needle[1]}" stroke="${G5C.paper}" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="${cx}" cy="${gy}" r="5" fill="${G5C.chassis}" stroke="${G5C.paper}" stroke-width="1.6"/>
+      ${g5Text(cx - gr, gy + 14, '0', { size: 9, fill: G5C.muted, anchor: 'middle' })}
+      ${g5Text(cx + gr, gy + 14, day.breakerMaxKw.toFixed(1), { size: 9, fill: G5C.muted, anchor: 'middle' })}
+      ${g5Text(cx, gy + 31, `${snap.currentPeakKw >= 0 ? '+' : ''}${snap.currentPeakKw.toFixed(1)} kW`, { size: 15, fill: gaugeCol, weight: 700, anchor: 'middle' })}
+      ${g5Text(cx, gy + 45, `${Math.round(load * 100)}% · ${dirLabel}`, { size: 9, fill: tripped || over ? G5C.red : G5C.muted, anchor: 'middle' })}
+      <line x1="252" y1="213" x2="368" y2="213" stroke="#3A4756" stroke-width="4"/>
+      ${breakers}
+      <rect x="252" y="238" width="116" height="18" rx="9" fill="${G5C.chassis}" stroke="${snap.p1Broken ? '#7F1D1D' : G5C.line}" stroke-width="1"/>
+      <circle cx="264" cy="247" r="3.5" fill="${snap.p1Broken ? G5C.red : G5C.green}" class="${snap.p1Broken ? 'g5-blink' : ''}"/>
+      ${g5Text(273, 250.5, snap.p1Broken ? 'P1 SIGNAAL WEG' : 'P1 TELEMETRIE OK', { size: 9, fill: snap.p1Broken ? G5C.red : G5C.green, weight: 700 })}
     `;
+
+    const legend = tripped
+      ? `<rect x="216" y="272" width="188" height="20" rx="10" fill="#2A1418" stroke="#7F1D1D" stroke-width="1"/>
+         ${g5Text(cx, 285.5, 'STROOMUITVAL · HUIS DONKER', { size: 9, fill: G5C.red, weight: 700, anchor: 'middle' })}`
+      : `<circle cx="200" cy="282" r="3.5" fill="${G5C.blue}"/>${g5Text(207, 285, 'afname', { size: 9, fill: G5C.muted })}
+         <circle cx="256" cy="282" r="3.5" fill="${G5C.green}"/>${g5Text(263, 285, 'teruglevering', { size: 9, fill: G5C.muted })}
+         <circle cx="350" cy="282" r="3.5" fill="${G5C.amber}"/>${g5Text(357, 285, 'zon', { size: 9, fill: G5C.muted })}
+         <circle cx="386" cy="282" r="3.5" fill="${G5C.teal}"/>${g5Text(393, 285, 'opslag', { size: 9, fill: G5C.muted })}`;
+
+    svg.innerHTML = defs + flows + cards + core + legend;
   }
 
   function appendLog(time, tagType, tag, text) {
@@ -485,7 +808,14 @@
       battFlowStr,
       p1Broken: Boolean(b.p1Broken),
       priceStr: `€${b.price.toFixed(2)}/kWh`,
-      blockCost
+      blockCost,
+      // Alleen voor de weergave van het energiestroom-diagram (geen invloed op de berekening):
+      houseKw: b.housePeakKw,
+      hpKw: hpPeakKw,
+      battKw,
+      rawPvKw: b.pvKw,
+      carHome,
+      blockIdx
     };
   }
 
@@ -548,8 +878,10 @@
       }
     }
 
-    tickBlock();
+    // Interval eerst registreren: als het allereerste tijdvak al de zekering laat klappen,
+    // kan stopSim() de timer dan direct opruimen (anders bleef blok 1 eindeloos herhalen).
     simTimer = setInterval(tickBlock, fastSimG5 ? 350 : 740);
+    tickBlock();
   }
 
   function finishDay(day, stateAcc) {
@@ -633,7 +965,13 @@
       housePlusHpPeak: day.blocks[0].housePeakKw,
       battFlowStr: 'Rust',
       p1Broken: false,
-      priceStr: `€${day.blocks[0].price.toFixed(2)}/kWh`
+      priceStr: `€${day.blocks[0].price.toFixed(2)}/kWh`,
+      houseKw: day.blocks[0].housePeakKw,
+      hpKw: 0,
+      battKw: 0,
+      rawPvKw: day.blocks[0].pvKw,
+      carHome: day.evPresentDaytime,
+      blockIdx: -1
     };
     renderKpis(initialSnap, day);
     renderGridSvg(day, initialSnap);

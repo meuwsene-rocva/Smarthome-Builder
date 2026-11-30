@@ -48,19 +48,111 @@
       .tariff-strip { grid-template-columns: repeat(3, 1fr); }
     }
     .tariff-slot {
+      position: relative;
       background: #141C24;
       border: 1px solid #293643;
-      border-radius: 6px;
-      padding: 0.35rem 0.45rem;
+      border-radius: 8px;
+      padding: 0.4rem 0.45rem 0.38rem;
       font-family: var(--font-mono);
       font-size: 0.68rem;
       text-align: center;
-      transition: border-color 0.15s ease, background 0.15s ease;
+      overflow: hidden;
+      transition: border-color 0.15s ease, background 0.15s ease, opacity 0.2s ease;
     }
     .tariff-slot.active {
-      background: #1E2D3D;
-      border-color: #38BDF8;
-      box-shadow: 0 0 0 1px #38BDF8;
+      background: #1E2832;
+      border-color: #F4F1EA;
+    }
+    .tariff-slot.active::before {
+      content: 'NU';
+      position: absolute;
+      top: 0;
+      right: 0;
+      background: #E50124;
+      color: #FFF;
+      font-size: 0.56rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 0.08rem 0.32rem;
+      border-bottom-left-radius: 6px;
+    }
+    .tariff-slot.past { opacity: 0.55; }
+    .ts-time { color: #94A3B8; }
+    .ts-bar {
+      position: relative;
+      height: 26px;
+      margin: 0.3rem 0.35rem 0.2rem;
+      background: #0F151B;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .ts-zero {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: #475569;
+    }
+    .ts-fill {
+      position: absolute;
+      left: 22%;
+      right: 22%;
+      border-radius: 2px;
+      transition: height 0.3s ease;
+    }
+    .ts-fill.neg, .ts-fill.low { background: #22C55E; }
+    .ts-fill.mid { background: #94A3B8; }
+    .ts-fill.high { background: #EF4444; }
+    .ts-price { font-weight: 700; margin: 0.1rem 0; color: #CBD5E1; }
+    .ts-price.neg, .ts-price.low { color: #4ADE80; }
+    .ts-price.high { color: #F87171; }
+    .ts-pv {
+      color: #FBBF24;
+      font-size: 0.64rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.28rem;
+    }
+    .ts-sun {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #475569;
+      display: inline-block;
+    }
+    .ts-sun.on { background: #FBBF24; }
+
+    /* Energiestroom-diagram */
+    .g5-flow-wrap { padding: 0.9rem 1rem 0.6rem; }
+    @media (max-width: 640px) {
+      .g5-flow-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      #g5-grid-svg { min-width: 560px; }
+      .g5-swipe-hint { display: block !important; }
+    }
+    .g5-swipe-hint {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      color: #8B9AA8;
+      margin: 0 1rem 0.5rem;
+    }
+    @keyframes g5OrbFlow { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    @keyframes g5Spin { to { transform: rotate(360deg); } }
+    @keyframes g5Pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+    @keyframes g5Steam { 0% { opacity: 0; transform: translateY(3px); } 40% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-4px); } }
+    #g5-grid-svg .g5-orbs { animation: g5OrbFlow 1s linear infinite; }
+    #g5-grid-svg .g5-spin { animation: g5Spin 1.1s linear infinite; }
+    #g5-grid-svg .g5-sun-spin { animation: g5Spin 14s linear infinite; }
+    #g5-grid-svg .g5-pulse { animation: g5Pulse 1.2s ease-in-out infinite; }
+    #g5-grid-svg .g5-blink { animation: g5Pulse 0.7s steps(2, jump-none) infinite; }
+    #g5-grid-svg .g5-steam { animation: g5Steam 1.8s ease-out infinite; }
+    @media (prefers-reduced-motion: reduce) {
+      #g5-grid-svg .g5-orbs,
+      #g5-grid-svg .g5-spin,
+      #g5-grid-svg .g5-sun-spin,
+      #g5-grid-svg .g5-pulse,
+      #g5-grid-svg .g5-blink,
+      #g5-grid-svg .g5-steam { animation: none !important; }
     }
     .breaker-meter {
       margin: 0 1rem 0.8rem;
@@ -130,9 +222,10 @@
 
           <div class="ems-kpi-strip" id="g5-kpis"></div>
 
-          <div style="padding:0.9rem 1rem 0.6rem;">
-            <svg id="g5-grid-svg" viewBox="0 0 620 225" width="100%" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
+          <div class="g5-flow-wrap">
+            <svg id="g5-grid-svg" viewBox="0 0 620 300" width="100%" role="img" aria-label="Energiestroom-diagram: zonnepanelen, thuisbatterij en wijknet links, meterkast met hoofdzekering in het midden, huishouden, warmtepomp en laadpaal rechts" style="display:block;background:#0E141A;border-radius:10px;border:1px solid #2A3542;"></svg>
           </div>
+          <div class="g5-swipe-hint">← veeg om het hele diagram te zien →</div>
 
           <div class="tariff-strip" id="g5-tariff-strip"></div>
 

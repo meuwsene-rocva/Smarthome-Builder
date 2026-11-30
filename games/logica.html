@@ -103,6 +103,96 @@
       margin-top: 0.22rem;
       accent-color: var(--accent-orange);
     }
+
+    /* ---- Live scène-viewport ---- */
+    .g3-scene-wrap {
+      padding: 0.9rem 1rem 0.2rem;
+    }
+    .g3-scene-frame {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid #2A3542;
+      background: #0B1015;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02), 0 10px 24px rgba(0,0,0,0.25);
+    }
+    .g3-scene-svg { display: block; animation: g3-scene-in 0.35s ease; }
+    .g3-scene-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.55rem 0 0.1rem;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: #8A99A8;
+      text-transform: uppercase;
+    }
+    .g3-scene-pips { display: flex; gap: 0.35rem; }
+    .g3-pip {
+      width: 30px;
+      height: 22px;
+      border-radius: 5px;
+      border: 1px solid #314152;
+      background: #131B23;
+      color: #94A3B8;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+    }
+    .g3-pip:hover { color: #F8FAFC; border-color: #475569; }
+    .g3-pip:active { transform: translateY(1px); }
+    .g3-pip.active { background: #F4F1EA; color: #151C24; border-color: #F4F1EA; }
+    .g3-pip.pass { color: #86EFAC; border-color: #166534; }
+    .g3-pip.fail { color: #FCA5A5; border-color: #991B1B; }
+    .g3-pip.active.pass { background: #22C55E; color: #052E16; border-color: #22C55E; }
+    .g3-pip.active.fail { background: #EF4444; color: #2A0606; border-color: #EF4444; }
+
+    @keyframes g3-scene-in { from { opacity: 0.35; } to { opacity: 1; } }
+    @keyframes g3-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0.12; } }
+    @keyframes g3-blink-soft { 0%, 49% { opacity: 0.16; } 50%, 100% { opacity: 0; } }
+    @keyframes g3-pulse { 0% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
+    @keyframes g3-tv { 0%, 100% { opacity: 0.9; } 30% { opacity: 0.55; } 60% { opacity: 1; } 80% { opacity: 0.7; } }
+    @keyframes g3-flap { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(0.12); } }
+    @keyframes g3-wind { to { stroke-dashoffset: -120; } }
+    @keyframes g3-rain { from { transform: translate(0, -14px); } to { transform: translate(-4px, 14px); } }
+    @keyframes g3-cloud { from { transform: translateX(0); } to { transform: translateX(-46px); } }
+    @keyframes g3-spin { to { transform: rotate(360deg); } }
+    @keyframes g3-stamp { 0% { transform: scale(1.25); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+    .g3-blink { animation: g3-blink 0.55s steps(1) infinite; }
+    .g3-blink-soft { animation: g3-blink-soft 0.55s steps(1) infinite; }
+    .g3-pulse { animation: g3-pulse 1.1s ease-in-out infinite; }
+    .g3-think { animation: g3-pulse 1.6s ease-in-out infinite; }
+    .g3-tv { animation: g3-tv 1.4s ease-in-out infinite; }
+    .g3-flap { transform-box: view-box; transform-origin: 204px 60px; animation: g3-flap 1.1s ease-in-out infinite; }
+    .g3-wind { stroke-dasharray: 60 60; animation: g3-wind 0.9s linear infinite; }
+    .g3-wind-b { animation-duration: 0.7s; }
+    .g3-rain { animation: g3-rain 0.45s linear infinite; }
+    .g3-cloud { transform-box: fill-box; animation: g3-cloud 3.2s ease-in-out infinite alternate; }
+    .g3-cloud-b { animation-duration: 2.4s; }
+    .g3-sun-spin { animation: g3-spin 24s linear infinite; }
+    .g3-stamp { transform-box: fill-box; transform-origin: center; animation: g3-stamp 0.3s ease-out; }
+
+    .flow-diagram {
+      grid-template-columns: 1fr 1fr;
+      padding: 0.75rem 1rem 1rem;
+      gap: 0.6rem;
+    }
+    .flow-node { position: relative; padding: 0.65rem 0.85rem; }
+    .flow-node-val { font-size: 0.8rem; line-height: 1.45; }
+    .scenario-card { cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+    .scenario-card:hover { border-color: #475569; }
+    .scenario-card.viewing { box-shadow: inset 3px 0 0 #F4F1EA; }
+    @media (max-width: 640px) {
+      .flow-diagram { grid-template-columns: 1fr; }
+      .g3-pip { width: 26px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .g3-blink, .g3-blink-soft, .g3-pulse, .g3-think, .g3-tv, .g3-flap, .g3-wind, .g3-rain, .g3-cloud, .g3-sun-spin, .g3-stamp, .g3-scene-svg { animation: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -131,6 +221,14 @@
               <span id="g3-challenge-title">UITDAGING 01</span>
             </span>
             <span id="g3-pass-counter" style="color:#FBBF24;">SCENARIO'S: 0 / 5</span>
+          </div>
+
+          <div class="g3-scene-wrap">
+            <div class="g3-scene-frame" id="g3-scene"></div>
+            <div class="g3-scene-nav">
+              <span id="g3-scene-hint">Live scène · klik een scenario om te bekijken</span>
+              <div class="g3-scene-pips" id="g3-scene-pips"></div>
+            </div>
           </div>
 
           <div class="flow-diagram" id="g3-flow-preview"></div>
@@ -174,6 +272,7 @@
   </footer>
 
   <script src="../js/core.js"></script>
+  <script src="../js/game3-scenes.js"></script>
   <script src="../js/game3-logica.js"></script>
 </body>
 </html>

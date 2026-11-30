@@ -350,36 +350,124 @@
 
     document.getElementById('g2-spectrum-box').style.display = lvl.hasInterferencePuzzle ? 'block' : 'none';
 
-    // Draw Floorplan SVG
+    // Draw Architectural Blueprint Floorplan SVG
     const svg = document.getElementById('g2-floorplan-svg');
-    const roomsSvg = lvl.rooms.map((r) => `
-      <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="#151E27" stroke="#2D3B4A" stroke-width="2"/>
-      <text x="${r.x + 10}" y="${r.y + 18}" fill="#7A8B9C" font-family="JetBrains Mono" font-size="10" font-weight="600">${r.name}</text>
-    `).join('');
 
-    const wallsSvg = lvl.walls.map((w) => `
-      <line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${w.thick ? '#94A3B8' : '#64748B'}" stroke-width="${w.thick ? 7 : 4}" stroke-linecap="round"/>
-      <text x="${(w.x1 + w.x2) / 2 + 6}" y="${(w.y1 + w.y2) / 2}" fill="#CBD5E1" font-family="JetBrains Mono" font-size="9">${w.type}</text>
-    `).join('');
+    const bpDefs = `
+      <defs>
+        <pattern id="g2-concrete-hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="8" height="8" fill="#1E2936"/>
+          <line x1="0" y1="0" x2="0" y2="8" stroke="#475569" stroke-width="2.2"/>
+        </pattern>
+        <radialGradient id="g2-aura-teal">
+          <stop offset="0" stop-color="#2DD4BF" stop-opacity="0.22"/>
+          <stop offset="1" stop-color="#2DD4BF" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="g2-aura-blue">
+          <stop offset="0" stop-color="#60A5FA" stop-opacity="0.24"/>
+          <stop offset="1" stop-color="#60A5FA" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+    `;
+
+    //Subtle architectural interior details per level (door swing arcs, furniture outlines, garden stones)
+    let archDetails = '';
+    if (currentLevelIdx === 0) {
+      archDetails = `
+        <!-- Bank & salontafel woonkamer -->
+        <rect x="58" y="226" width="86" height="32" rx="4" fill="none" stroke="#22303E" stroke-width="1.6"/>
+        <rect x="76" y="198" width="48" height="20" rx="3" fill="none" stroke="#22303E" stroke-width="1.3"/>
+        <!-- Tweepersoonsbed slaapkamer -->
+        <rect x="440" y="176" width="128" height="96" rx="5" fill="none" stroke="#22303E" stroke-width="1.6"/>
+        <rect x="536" y="186" width="24" height="34" rx="3" fill="none" stroke="#22303E" stroke-width="1.3"/>
+        <rect x="536" y="228" width="24" height="34" rx="3" fill="none" stroke="#22303E" stroke-width="1.3"/>
+        <!-- Deurboog hal -> slaapkamer -->
+        <line x1="300" y1="242" x2="334" y2="242" stroke="#64748B" stroke-width="2"/>
+        <path d="M334,242 A34,34 0 0 1 300,276" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3"/>
+      `;
+    } else if (currentLevelIdx === 1) {
+      archDetails = `
+        <!-- Kruislijnen liftschacht / betonkern -->
+        <line x1="272" y1="62" x2="358" y2="243" stroke="#2A3948" stroke-width="1.3"/>
+        <line x1="358" y1="62" x2="272" y2="243" stroke="#2A3948" stroke-width="1.3"/>
+        <!-- Werkplek achterkamer -->
+        <rect x="405" y="150" width="66" height="34" rx="3" fill="none" stroke="#22303E" stroke-width="1.5"/>
+        <!-- Deurbogen naar doorlopende gang -->
+        <line x1="140" y1="250" x2="140" y2="280" stroke="#64748B" stroke-width="2"/>
+        <path d="M140,280 A30,30 0 0 0 170,250" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <line x1="468" y1="250" x2="468" y2="280" stroke="#64748B" stroke-width="2"/>
+        <path d="M468,280 A30,30 0 0 0 498,250" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3"/>
+      `;
+    } else if (currentLevelIdx === 2) {
+      archDetails = `
+        <!-- Tuinpad stapstenen & struiken -->
+        ${[292, 322, 352, 382, 408].map((sx) => `<rect x="${sx}" y="172" width="16" height="16" rx="4" fill="#1E2D29" stroke="#2F463F" stroke-width="1"/>`).join('')}
+        <circle cx="304" cy="84" r="18" fill="#142922" stroke="#254B3E" stroke-width="1.4"/>
+        <circle cx="390" cy="276" r="22" fill="#142922" stroke="#254B3E" stroke-width="1.4"/>
+        <!-- Eettafel woonhuis & bureau tuinkantoor -->
+        <rect x="92" y="236" width="84" height="44" rx="4" fill="none" stroke="#22303E" stroke-width="1.5"/>
+        <rect x="478" y="156" width="52" height="62" rx="3" fill="none" stroke="#22303E" stroke-width="1.5"/>
+      `;
+    } else {
+      archDetails = `
+        <!-- Keukenblok & kamers meubilair -->
+        <rect x="45" y="138" width="96" height="28" rx="2" fill="none" stroke="#22303E" stroke-width="1.5"/>
+        <rect x="255" y="128" width="80" height="36" rx="3" fill="none" stroke="#22303E" stroke-width="1.5"/>
+        <rect x="445" y="140" width="90" height="52" rx="4" fill="none" stroke="#22303E" stroke-width="1.5"/>
+        <!-- Deurbogen -->
+        <line x1="330" y1="180" x2="358" y2="180" stroke="#64748B" stroke-width="2"/>
+        <path d="M358,180 A28,28 0 0 1 330,208" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3"/>
+        <line x1="415" y1="222" x2="443" y2="222" stroke="#64748B" stroke-width="2"/>
+        <path d="M443,222 A28,28 0 0 1 415,250" fill="none" stroke="#475569" stroke-width="1.2" stroke-dasharray="3 3"/>
+        ${zigbeeChannel !== '15' ? `
+          <!-- 2.4 GHz Wi-Fi Ch 11 Stoorzender-golven -->
+          <g class="g2-jam" stroke="#EF4444" fill="none" stroke-width="1.4" stroke-dasharray="4 4">
+            <circle cx="130" cy="110" r="38"/>
+            <circle cx="130" cy="110" r="64"/>
+            <circle cx="130" cy="110" r="92"/>
+          </g>
+        ` : ''}
+      `;
+    }
+
+    const roomsSvg = lvl.rooms.map((r) => {
+      const isGarden = r.name.includes('TUIN') && !r.name.includes('KANTOOR');
+      const isConcreteShaft = r.name.includes('BETONKERN');
+      const fill = isConcreteShaft ? 'url(#g2-concrete-hatch)' : (isGarden ? '#0E1B17' : '#131C25');
+      return `
+        <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" fill="${fill}" stroke="#2F3F50" stroke-width="2"/>
+        <text x="${r.x + 9}" y="${r.y + 16}" fill="${isGarden ? '#6EE7B7' : '#8A9AA9'}" font-family="JetBrains Mono" font-size="9.5" font-weight="700">${r.name}</text>
+      `;
+    }).join('');
+
+    const wallsSvg = lvl.walls.map((w) => {
+      const isVert = Math.abs(w.x1 - w.x2) < 2;
+      const thickW = w.thick ? 10 : 5;
+      // Plaats muurlabel netjes zonder centrale mesh-lijnen op y=180 te blokkeren
+      const lx = isVert ? w.x1 : (w.x1 + w.x2) / 2;
+      const ly = isVert ? Math.min(w.y1, w.y2) + 28 : w.y1 - 9;
+      const pillW = w.type.length * 5.5 + 10;
+      return `
+        ${w.thick && isVert
+          ? `<rect x="${w.x1 - 5}" y="${Math.min(w.y1, w.y2)}" width="10" height="${Math.abs(w.y2 - w.y1)}" fill="url(#g2-concrete-hatch)" stroke="#94A3B8" stroke-width="1.5"/>`
+          : `<line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${w.thick ? '#94A3B8' : '#64748B'}" stroke-width="${thickW}" stroke-linecap="round"/>`
+        }
+        <rect x="${lx - pillW / 2}" y="${ly - 9}" width="${pillW}" height="13" rx="3" fill="#0B1117" stroke="#334155" stroke-width="0.9"/>
+        <text x="${lx}" y="${ly}" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">${w.type}</text>
+      `;
+    }).join('');
 
     const wallHits = [];
     const linksSvg = analysis.linksToDraw.map((lnk) => {
       let color = '#2DD4BF';
-      let dash = '5 4';
-      let flowCls = '';
       if (lnk.proto === 'poe') {
         color = '#60A5FA';
-        dash = 'none';
       } else if (lnk.proto === 'wifi') {
         color = lnk.ok ? '#38BDF8' : '#EF4444';
-        flowCls = lnk.ok ? 'svg-flow-forward' : '';
       } else if (!lnk.ok) {
         color = '#EF4444';
-      } else {
-        flowCls = 'svg-flow-forward';
       }
 
-      // Compute exact wall hit markers for wireless links!
       if (lnk.proto !== 'poe') {
         lvl.walls.forEach((w) => {
           if (segmentsIntersect(lnk.x1, lnk.y1, lnk.x2, lnk.y2, w.x1, w.y1, w.x2, w.y2)) {
@@ -394,78 +482,145 @@
         });
       }
 
-      return `<line x1="${lnk.x1}" y1="${lnk.y1}" x2="${lnk.x2}" y2="${lnk.y2}" stroke="${color}" stroke-width="${lnk.proto === 'zigbee_backbone' ? 3 : 2.2}" stroke-dasharray="${dash}" class="${flowCls}" opacity="0.92"/>`;
+      const pathD = `M${lnk.x1},${lnk.y1} L${lnk.x2},${lnk.y2}`;
+      if (lnk.proto === 'poe') {
+        return `
+          <path d="${pathD}" fill="none" stroke="#1E3A8A" stroke-width="5" stroke-linecap="round"/>
+          <path d="${pathD}" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round"/>
+          <path d="${pathD}" fill="none" stroke="#BAE6FD" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="0.1 27.9" class="g2-orbs"/>
+        `;
+      }
+      if (!lnk.ok) {
+        return `<path d="${pathD}" fill="none" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 5" opacity="0.88"/>`;
+      }
+      const isBackbone = lnk.proto === 'zigbee_backbone';
+      return `
+        <path d="${pathD}" fill="none" stroke="${color}" stroke-opacity="0.35" stroke-width="${isBackbone ? 3.2 : 2}" stroke-dasharray="5 4"/>
+        <path d="${pathD}" fill="none" stroke="${color}" stroke-width="${isBackbone ? 5.2 : 4.2}" stroke-linecap="round" stroke-dasharray="0.1 27.9" class="g2-orbs"/>
+      `;
     }).join('');
 
     const wallHitsSvg = wallHits.map((h) => `
       <g transform="translate(${h.x}, ${h.y})">
-        <circle cx="0" cy="0" r="6" fill="${h.bad ? '#991B1B' : '#78350F'}" stroke="${h.bad ? '#F87171' : '#FBBF24'}" stroke-width="1.5"/>
+        <circle cx="0" cy="0" r="6.5" fill="${h.bad ? '#7F1D1D' : '#78350F'}" stroke="${h.bad ? '#F87171' : '#FBBF24'}" stroke-width="1.4"/>
         <text x="0" y="3" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono" font-size="7.5" font-weight="700">✕</text>
       </g>
     `).join('');
 
+    // Hub Gateway met dubbele antenne & RF-aura
     const hubSvg = `
       <g transform="translate(${lvl.hub.x}, ${lvl.hub.y})">
-        <circle cx="0" cy="0" r="30" fill="none" stroke="#2DD4BF" stroke-width="1.5" class="svg-rf-ring"/>
-        <circle cx="0" cy="0" r="22" fill="rgba(45,212,191,0.12)"/>
-        <rect x="-18" y="-14" width="36" height="28" rx="5" fill="#0F766E" stroke="#5EEAD4" stroke-width="2"/>
-        <text x="0" y="4" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">HUB</text>
+        <circle cx="0" cy="0" r="44" fill="url(#g2-aura-teal)"/>
+        <circle cx="0" cy="0" r="28" fill="none" stroke="#2DD4BF" stroke-width="1.3" class="svg-rf-ring"/>
+        <line x1="-10" y1="-14" x2="-13" y2="-24" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round"/>
+        <line x1="10" y1="-14" x2="13" y2="-24" stroke="#5EEAD4" stroke-width="2" stroke-linecap="round"/>
+        <rect x="-20" y="-14" width="40" height="28" rx="6" fill="#0F766E" stroke="#5EEAD4" stroke-width="2"/>
+        <circle cx="-12" cy="-7" r="2" fill="#4ADE80"/><circle cx="-6" cy="-7" r="2" fill="#38BDF8"/>
+        <text x="0" y="7" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">HUB</text>
       </g>
     `;
 
+    // 230V Stopcontacten (duidelijk visueel onderscheid tussen 230V Mesh-router en slapende Batterij-knop)
     const socketsSvg = lvl.sockets.map((s) => {
       const placed = socketPlacements[s.id] || 'none';
-      let fill = '#1E293B';
-      let stroke = '#94A3B8';
-      let badge = s.id;
-      let pulseRing = '';
       if (placed === 'zigbee_plug') {
-        fill = '#0F766E';
-        stroke = '#2DD4BF';
-        badge = `${s.id}:MESH`;
-        pulseRing = `<circle cx="0" cy="0" r="26" fill="none" stroke="#2DD4BF" stroke-width="1.3" class="svg-rf-ring"/>`;
-      } else if (placed === 'batt_button') {
-        fill = '#78350F';
-        stroke = '#FBBF24';
-        badge = `${s.id}:BATT`;
-      } else if (placed === 'wifi_ap') {
-        fill = '#1E3A8A';
-        stroke = '#60A5FA';
-        badge = `${s.id}:WIFI`;
-        pulseRing = `<circle cx="0" cy="0" r="28" fill="none" stroke="#60A5FA" stroke-width="1.3" class="svg-rf-ring"/>`;
+        return `
+          <g class="svg-clickable socket-node" data-sid="${s.id}" transform="translate(${s.x}, ${s.y})">
+            <title>${s.id}: Zigbee 230V Mesh-stekker (stuurt signaal door)</title>
+            <circle cx="0" cy="0" r="38" fill="url(#g2-aura-teal)"/>
+            <circle cx="0" cy="0" r="25" fill="none" stroke="#2DD4BF" stroke-width="1.3" class="svg-rf-ring"/>
+            <rect class="node-body" x="-22" y="-15" width="44" height="30" rx="8" fill="#0F766E" stroke="#2DD4BF" stroke-width="2"/>
+            <text x="0" y="-2" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="8.5" font-weight="700">${s.id}·230V</text>
+            <text x="0" y="9" text-anchor="middle" fill="#99F6E4" font-family="JetBrains Mono" font-size="7.5" font-weight="700">ROUTER</text>
+          </g>
+        `;
       }
-
+      if (placed === 'batt_button') {
+        return `
+          <g class="svg-clickable socket-node" data-sid="${s.id}" transform="translate(${s.x}, ${s.y})">
+            <title>${s.id}: Batterij End-Device (slaapt — stuurt GEEN mesh door!)</title>
+            <rect class="node-body" x="-22" y="-15" width="44" height="30" rx="8" fill="#1C1917" stroke="#FBBF24" stroke-width="1.8" stroke-dasharray="3 2"/>
+            <text x="0" y="-2" text-anchor="middle" fill="#FDE68A" font-family="JetBrains Mono" font-size="8.2" font-weight="700">${s.id}·BATT</text>
+            <text x="0" y="9" text-anchor="middle" fill="#FBBF24" font-family="JetBrains Mono" font-size="7.5">zzz SLAAPT</text>
+          </g>
+        `;
+      }
+      if (placed === 'wifi_ap') {
+        return `
+          <g class="svg-clickable socket-node" data-sid="${s.id}" transform="translate(${s.x}, ${s.y})">
+            <title>${s.id}: Bekabeld Wi-Fi Access Point</title>
+            <circle cx="0" cy="0" r="42" fill="url(#g2-aura-blue)"/>
+            <circle cx="0" cy="0" r="27" fill="none" stroke="#60A5FA" stroke-width="1.3" class="svg-rf-ring"/>
+            <rect class="node-body" x="-22" y="-15" width="44" height="30" rx="8" fill="#1E3A8A" stroke="#60A5FA" stroke-width="2"/>
+            <text x="0" y="-2" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="8.5" font-weight="700">${s.id}·WIFI</text>
+            <text x="0" y="9" text-anchor="middle" fill="#BAE6FD" font-family="JetBrains Mono" font-size="7.5" font-weight="700">AP 230V</text>
+          </g>
+        `;
+      }
+      // Leeg wandcontactdoos-symbool met penaarde-gaatjes
       return `
         <g class="svg-clickable socket-node" data-sid="${s.id}" transform="translate(${s.x}, ${s.y})">
-          ${pulseRing}
-          <circle cx="0" cy="0" r="17" fill="${fill}" stroke="${stroke}" stroke-width="2.2"/>
-          <text x="0" y="4" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono" font-size="8.5" font-weight="700">${badge}</text>
+          <title>Leeg 230V stopcontact ${s.id} — klik om geselecteerd apparaat te plaatsen</title>
+          <circle class="node-body" cx="0" cy="0" r="16" fill="#18222D" stroke="#94A3B8" stroke-width="1.8"/>
+          <circle cx="-4" cy="-3" r="1.6" fill="#94A3B8"/><circle cx="4" cy="-3" r="1.6" fill="#94A3B8"/>
+          <text x="0" y="9" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono" font-size="8.5" font-weight="700">${s.id}</text>
         </g>
       `;
     }).join('');
 
-    const protoShort = { zigbee: 'ZIGBEE', wifi: 'WI-FI', poe: 'KABEL' };
+    const protoShort = { zigbee: 'ZIGBEE', wifi: 'WI-FI', poe: 'UTP/PoE' };
     const endpointsSvg = analysis.endpointReports.map((rep, idx) => {
       const ep = rep.ep;
       const ok = !rep.issue;
+      const isBatt = ep.power === 'battery';
+      const borderDash = isBatt ? 'stroke-dasharray="4 2"' : '';
+      // Micro hardware symbool linksboven
+      let hwBadge = '';
+      if (ep.video) {
+        hwBadge = `<circle cx="-15" cy="-6" r="4" fill="#38BDF8"/><circle cx="-15" cy="-6" r="1.6" fill="#0B1117"/>`;
+      } else if (isBatt) {
+        hwBadge = `<rect x="-20" y="-9" width="9" height="6" rx="1" fill="none" stroke="#FDE68A" stroke-width="1.2"/><rect x="-11" y="-7.5" width="1.8" height="3" fill="#FDE68A"/>`;
+      } else {
+        hwBadge = `<circle cx="-15" cy="-6" r="3.5" fill="#4ADE80"/>`;
+      }
+
       return `
         <g class="svg-clickable ep-node" data-epid="${ep.id}" transform="translate(${ep.x}, ${ep.y})">
-          <title>Klik om protocol van ${ep.name} te wisselen</title>
-          <rect x="-23" y="-16" width="46" height="32" rx="6" fill="${ok ? '#14532D' : '#451A1A'}" stroke="${ok ? '#4ADE80' : '#F87171'}" stroke-width="2"/>
-          <text x="0" y="-1" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="8.5" font-weight="700">
-            ${ep.video ? '📷' : (ep.power === 'battery' ? '🔋' : '🔌')} E${idx + 1}
-          </text>
-          <text x="0" y="10" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono" font-size="7">
-            ${protoShort[rep.proto]}
-          </text>
-          <text x="0" y="28" text-anchor="middle" fill="${ok ? '#86EFAC' : '#FCA5A5'}" font-family="JetBrains Mono" font-size="8.5">
+          <title>${ep.name} (${isBatt ? 'Batterij End-Device, slaapt' : '230V Netvoeding'}) — klik om protocol te wisselen</title>
+          <rect class="node-body" x="-26" y="-17" width="52" height="34" rx="7" fill="${ok ? '#113A28' : '#3F171A'}" stroke="${ok ? '#4ADE80' : '#F87171'}" stroke-width="2" ${borderDash}/>
+          ${hwBadge}
+          <text x="4" y="-3" text-anchor="middle" fill="#FFFFFF" font-family="JetBrains Mono" font-size="9" font-weight="700">E${idx + 1}</text>
+          <text x="0" y="10" text-anchor="middle" fill="#E2E8F0" font-family="JetBrains Mono" font-size="7.5" font-weight="600">${protoShort[rep.proto]}</text>
+          ${isBatt ? `<text x="20" y="-19" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono" font-size="7.5">zzz</text>` : ''}
+          <rect x="-24" y="20" width="48" height="13" rx="3.5" fill="#0B1117" stroke="${ok ? '#166534' : '#7F1D1D'}" stroke-width="1"/>
+          <text x="0" y="29.5" text-anchor="middle" fill="${ok ? '#86EFAC' : '#FCA5A5'}" font-family="JetBrains Mono" font-size="8" font-weight="700">
             ${rep.proto === 'poe' ? '1 Gbps' : `${rep.rssi} dBm`}
           </text>
         </g>
       `;
     }).join('');
 
-    svg.innerHTML = roomsSvg + wallsSvg + linksSvg + wallHitsSvg + hubSvg + socketsSvg + endpointsSvg;
+    // Compacte Signaal & Node Legenda onderin de blauwdruk (y = 342..370)
+    const legendBar = `
+      <rect x="35" y="340" width="570" height="28" rx="6" fill="#0A0F14" stroke="#22303E" stroke-width="1"/>
+      <circle cx="52" cy="354" r="4.5" fill="#0F766E" stroke="#2DD4BF" stroke-width="1.4"/>
+      <text x="61" y="357" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">230V Mesh Router</text>
+
+      <rect x="166" y="349.5" width="9" height="9" rx="2" fill="#1C1917" stroke="#FBBF24" stroke-width="1.3" stroke-dasharray="2 1.5"/>
+      <text x="180" y="357" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">Batterij (zzz slaapt)</text>
+
+      <line x1="304" y1="354" x2="322" y2="354" stroke="#38BDF8" stroke-width="2.5" stroke-dasharray="3 2"/>
+      <text x="327" y="357" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">Wi-Fi</text>
+
+      <line x1="370" y1="354" x2="388" y2="354" stroke="#60A5FA" stroke-width="3.5"/>
+      <text x="393" y="357" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">UTP/PoE Kabel</text>
+
+      <circle cx="486" cy="354" r="5" fill="#78350F" stroke="#FBBF24" stroke-width="1.2"/>
+      <text x="486" y="357" text-anchor="middle" fill="#FFF" font-family="JetBrains Mono" font-size="6.8">✕</text>
+      <text x="496" y="357" fill="#CBD5E1" font-family="JetBrains Mono" font-size="8.2">Muurdemping (dB)</text>
+    `;
+
+    svg.innerHTML = bpDefs + roomsSvg + archDetails + wallsSvg + linksSvg + wallHitsSvg + hubSvg + socketsSvg + endpointsSvg + legendBar;
 
     svg.querySelectorAll('.socket-node').forEach((node) => {
       node.addEventListener('click', () => {

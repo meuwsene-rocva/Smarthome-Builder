@@ -344,6 +344,8 @@
   let hintUsedThisLevel = false;
   let attemptsThisLevel = 0;
   let isTesting = false;
+  let viewIdx = 0;
+  let stepTimer = null;
 
   function cloneDefaults(def) {
     return {
@@ -432,7 +434,7 @@
       const cls = res ? (res.ok ? 'pass' : 'fail') : '';
       const badge = res ? (res.ok ? '✓ PASS' : '✗ FAIL') : 'WACHT';
       return `
-        <div class="scenario-card ${cls}">
+        <div class="scenario-card ${cls} ${i === viewIdx ? 'viewing' : ''}" data-idx="${i}" role="button" tabindex="0" aria-label="Bekijk scenario ${i + 1} in de live scène">
           <div>
             <div style="font-weight:600;color:#F8FAFC;">${sc.name}</div>
             ${res ? `<div style="font-size:0.77rem;color:${res.ok ? '#86EFAC' : '#FCA5A5'};margin-top:0.2rem;">${res.why}</div>` : ''}
@@ -441,6 +443,51 @@
         </div>
       `;
     }).join('');
+
+    listEl.querySelectorAll('.scenario-card').forEach((card) => {
+      const open = () => {
+        if (isTesting) return;
+        viewIdx = Number(card.dataset.idx);
+        SHCore.SHAudio.click();
+        renderFlowAndScenarios();
+      };
+      card.addEventListener('click', open);
+      card.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+    });
+
+    renderScene();
+  }
+
+  function renderScene() {
+    const host = document.getElementById('g3-scene');
+    if (!host || !window.G3Scenes) return;
+    const ch = CHALLENGES[currentIdx];
+    const res = lastResults ? lastResults[viewIdx] : null;
+    host.innerHTML = window.G3Scenes.render(currentIdx, viewIdx, res ? res.ok : null);
+
+    const pipsEl = document.getElementById('g3-scene-pips');
+    pipsEl.innerHTML = ch.scenarios.map((_, i) => {
+      const r = lastResults ? lastResults[i] : null;
+      const cls = r ? (r.ok ? 'pass' : 'fail') : '';
+      return `<button type="button" class="g3-pip ${cls} ${i === viewIdx ? 'active' : ''}" data-idx="${i}" aria-label="Scenario ${i + 1}">S${i + 1}</button>`;
+    }).join('');
+    pipsEl.querySelectorAll('.g3-pip').forEach((pip) => {
+      pip.addEventListener('click', () => {
+        if (isTesting) return;
+        viewIdx = Number(pip.dataset.idx);
+        SHCore.SHAudio.click();
+        renderFlowAndScenarios();
+      });
+    });
+
+    const hint = document.getElementById('g3-scene-hint');
+    if (hint) {
+      hint.textContent = isTesting
+        ? `Stress-test loopt · scenario ${viewIdx + 1} van ${ch.scenarios.length}`
+        : (lastResults ? 'Resultaat · klik een scenario om terug te kijken' : 'Live scène · klik een scenario om te bekijken');
+    }
   }
 
   function renderBuilder() {
@@ -568,10 +615,15 @@
     const ch = CHALLENGES[currentIdx];
     const allEvaluated = ch.scenarios.map((sc) => sc.evaluate(ruleCfg));
     lastResults = new Array(ch.scenarios.length).fill(null);
+    viewIdx = 0;
     renderFlowAndScenarios();
 
+    const testBtn = document.getElementById('btn-test-g3');
+    testBtn.disabled = true;
+
     let sIdx = 0;
-    const stepTimer = setInterval(() => {
+    const step = () => {
+      viewIdx = sIdx;
       lastResults[sIdx] = allEvaluated[sIdx];
       if (allEvaluated[sIdx].ok) SHCore.SHAudio.click();
       else SHCore.SHAudio.error();
@@ -580,10 +632,19 @@
 
       if (sIdx >= ch.scenarios.length) {
         clearInterval(stepTimer);
-        isTesting = false;
-        finalizeTests(ch, allEvaluated);
+        stepTimer = null;
+        setTimeout(() => {
+          isTesting = false;
+          testBtn.disabled = false;
+          const firstFail = allEvaluated.findIndex((r) => !r.ok);
+          if (firstFail >= 0) viewIdx = firstFail;
+          renderFlowAndScenarios();
+          finalizeTests(ch, allEvaluated);
+        }, 650);
       }
-    }, 135);
+    };
+    step();
+    stepTimer = setInterval(step, 750);
   }
 
   function finalizeTests(ch, results) {
@@ -592,7 +653,7 @@
 
     if (failed) {
       led.className = 'led-dot red';
-      setFeedback('error', `<strong>Je automatisering faalde op minstens één praktijk-scenario!</strong><br>Bekijk links de rood gemarkeerde scenario's om te zien wat er in huis misging.`);
+      setFeedback('error', `<strong>Je automatisering faalde op minstens één praktijk-scenario!</strong><br>De live scène toont nu het eerste scenario dat misging. Klik op de rode scenario's om te zien wat er in huis gebeurde.`);
       return;
     }
 
@@ -623,10 +684,13 @@
 
   function loadChallenge() {
     const ch = CHALLENGES[currentIdx];
+    if (stepTimer) { clearInterval(stepTimer); stepTimer = null; }
+    document.getElementById('btn-test-g3').disabled = false;
     ruleCfg = cloneDefaults(ch.defaults);
     lastResults = null;
     attemptsThisLevel = 0;
     isTesting = false;
+    viewIdx = 0;
     document.getElementById('g3-challenge-title').textContent = ch.title;
     document.getElementById('g3-mission-kicker').textContent = `OPDRACHT REGEL ${currentIdx + 1} VAN ${CHALLENGES.length}`;
     document.getElementById('g3-mission-desc').textContent = ch.mission;

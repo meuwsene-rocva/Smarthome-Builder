@@ -43,40 +43,98 @@
           <span id="demo-power-readout" style="color:#FBBF24;">0.4 kW</span>
         </div>
 
-        <svg id="hero-house-svg" viewBox="0 0 460 210" width="100%" style="display:block;background:#11171D;border-radius:10px;border:1px solid #2A3542;">
-          <!-- Dak & Muren -->
-          <polygon points="35,72 230,16 425,72" fill="#1A232C" stroke="#475666" stroke-width="2.5"/>
-          <!-- Zonnepanelen op dak -->
-          <polygon id="svg-solar" points="255,28 380,64 360,70 240,35" fill="#1E3A5F" stroke="#60A5FA" stroke-width="1.5"/>
-          <rect x="50" y="72" width="360" height="120" fill="#161E26" stroke="#475666" stroke-width="2.5"/>
-          <line x1="230" y1="72" x2="230" y2="192" stroke="#475666" stroke-width="2.5"/>
+        <svg id="hero-house-svg" viewBox="0 0 460 236" width="100%" role="img" aria-label="Doorsnede van een smarthome met woonkamer, meterkast en garage" style="display:block;border-radius:10px;border:1px solid #2A3542;">
+          <defs>
+            <linearGradient id="h-sky-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F5A7A"/><stop offset="1" stop-color="#8DB0C6"/></linearGradient>
+            <linearGradient id="h-sky-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#070B10"/><stop offset="1" stop-color="#18232F"/></linearGradient>
+            <radialGradient id="h-glow"><stop offset="0" stop-color="#FEF3C7" stop-opacity="0.85"/><stop offset="1" stop-color="#FBBF24" stop-opacity="0"/></radialGradient>
+            <radialGradient id="h-glow-green"><stop offset="0" stop-color="#86EFAC" stop-opacity="0.8"/><stop offset="1" stop-color="#22C55E" stop-opacity="0"/></radialGradient>
+            <linearGradient id="h-panel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563EB"/><stop offset="1" stop-color="#1E3A8A"/></linearGradient>
+          </defs>
 
-          <!-- Kamer links: Woonkamer -->
-          <text x="64" y="92" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="10">WOONKAMER (ZIGBEE LOKAAL)</text>
-          <!-- Lichtgloed woonkamer -->
-          <circle id="svg-living-glow" cx="140" cy="112" r="42" fill="rgba(251, 191, 36, 0)" style="transition:fill 0.25s ease;"/>
-          <!-- Lamp icoon -->
-          <circle id="svg-living-bulb" cx="140" cy="105" r="9" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
-          <!-- PIR Sensor -->
-          <rect x="56" y="102" width="12" height="18" rx="3" fill="#0F766E"/>
-          <path id="svg-pir-wave" d="M74 104 Q86 111 74 118" stroke="#2DD4BF" stroke-width="2" fill="none" opacity="0.2"/>
+          <!-- Lucht dag/nacht -->
+          <rect width="460" height="236" fill="url(#h-sky-night)"/>
+          <rect id="svg-sky-day" width="460" height="236" fill="url(#h-sky-day)" style="transition:opacity 0.5s ease;"/>
+          <g id="svg-stars" opacity="0" style="transition:opacity 0.5s ease;" fill="#E2E8F0">
+            <circle cx="22" cy="20" r="1"/><circle cx="96" cy="14" r="1.2"/><circle cx="236" cy="18" r="1"/><circle cx="300" cy="44" r="1"/><circle cx="160" cy="12" r="0.9"/><circle cx="440" cy="80" r="1"/>
+          </g>
+          <g id="svg-sun" style="transition:opacity 0.5s ease;">
+            <circle cx="40" cy="38" r="26" fill="url(#h-glow)"/>
+            <circle cx="40" cy="38" r="12" fill="#FDE68A"/>
+          </g>
+          <g id="svg-moon" opacity="0" style="transition:opacity 0.5s ease;">
+            <circle cx="40" cy="36" r="11" fill="#E2E8F0"/><circle cx="45" cy="32" r="9.5" fill="#0B1118"/>
+          </g>
 
-          <!-- Hub in het midden -->
-          <rect x="212" y="156" width="36" height="28" rx="4" fill="#24303C" stroke="#94A3B8" stroke-width="1.5"/>
-          <text x="230" y="174" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">HUB</text>
+          <!-- Internet / Cloud -->
+          <g id="svg-inet-group">
+            <path d="M372 46 Q368 32 382 30 Q388 18 402 22 Q414 16 420 30 Q432 32 428 46 Z" fill="#E2E8F0" stroke="#94A3B8" stroke-width="1"/>
+            <text x="400" y="42" text-anchor="middle" fill="#1E293B" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700">CLOUD</text>
+            <g id="svg-inet-x" opacity="0" style="transition:opacity 0.2s ease;">
+              <circle cx="426" cy="24" r="8" fill="#B91C1C"/>
+              <path d="M422 20 L430 28 M430 20 L422 28" stroke="#FEE2E2" stroke-width="2" stroke-linecap="round"/>
+            </g>
+          </g>
 
-          <!-- Kamer rechts: Garage / Cloud & EV -->
-          <text x="244" y="92" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="10">GARAGE (CLOUD + LAADPAAL)</text>
-          <circle id="svg-cloud-glow" cx="320" cy="112" r="38" fill="rgba(251, 191, 36, 0)" style="transition:fill 0.25s ease;"/>
-          <circle id="svg-cloud-bulb" cx="320" cy="105" r="9" fill="#334155" stroke="#94A3B8" stroke-width="1.8"/>
+          <!-- Grond -->
+          <rect x="0" y="206" width="460" height="30" fill="#1C2B21"/>
+          <rect x="250" y="206" width="210" height="30" fill="#2A3038"/>
 
-          <!-- EV Auto / Laadpaal -->
-          <rect id="svg-ev-box" x="378" y="132" width="20" height="32" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
-          <path id="svg-ev-bolt" d="M390 140 L384 149 H389 L386 158 L394 147 H389 Z" fill="#475569"/>
+          <!-- Woonhuis -->
+          <polygon points="26,98 145,34 264,98" fill="#121820" stroke="#475666" stroke-width="2"/>
+          <polygon id="svg-solar" points="158,48 246,94 238,101 150,55" fill="url(#h-panel)" stroke="#93C5FD" stroke-width="1" style="transition:opacity 0.4s ease;"/>
+          <path d="M172 55.5 L164 62.5 M194 67 L186 74 M216 78.5 L208 85.5" stroke="#93C5FD" stroke-width="0.8" opacity="0.8"/>
+          <rect x="40" y="96" width="210" height="110" fill="#161E26" stroke="#475666" stroke-width="2"/>
+          <line x1="172" y1="96" x2="172" y2="206" stroke="#475666" stroke-width="2"/>
+
+          <!-- Woonkamer -->
+          <text x="48" y="110" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="8.5">WOONKAMER · ZIGBEE</text>
+          <circle id="svg-living-glow" cx="104" cy="146" r="66" fill="url(#h-glow)" opacity="0" style="transition:opacity 0.3s ease;"/>
+          <line x1="104" y1="96" x2="104" y2="116" stroke="#64748B" stroke-width="1.5"/>
+          <path d="M94 116 H114 L118 124 H90 Z" fill="#94A3B8"/>
+          <circle id="svg-living-bulb" cx="104" cy="127" r="4.5" fill="#334155" style="transition:fill 0.2s ease;"/>
+          <rect x="58" y="172" width="92" height="20" rx="6" fill="#8B2335"/>
+          <rect x="54" y="184" width="100" height="14" rx="5" fill="#A52A40"/>
+          <rect x="60" y="198" width="5" height="8" fill="#2A2018"/><rect x="143" y="198" width="5" height="8" fill="#2A2018"/>
+          <path d="M152 120 a7 7 0 0 1 14 0 Z" fill="#E2E8F0" transform="rotate(-90 159 120)"/>
+          <path id="svg-pir-wave" d="M148 112 Q140 120 148 128 M142 108 Q131 120 142 132" stroke="#2DD4BF" stroke-width="1.8" fill="none" opacity="0.18" style="transition:opacity 0.2s ease;"/>
+          <g id="svg-person" opacity="0" style="transition:opacity 0.25s ease;">
+            <path d="M126 186 L125 204 M136 186 L137 204" stroke="#2B3644" stroke-width="5" stroke-linecap="round"/>
+            <path d="M121 162 Q131 158 141 162 L143 187 H119 Z" fill="#0F766E"/>
+            <circle cx="131" cy="152" r="7" fill="#E5BE98"/>
+          </g>
+
+          <!-- Meterkast met hub & router -->
+          <text x="178" y="110" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="8.5">METERKAST</text>
+          <rect x="188" y="128" width="40" height="14" rx="3" fill="#24303C" stroke="#64748B"/>
+          <line x1="194" y1="128" x2="192" y2="118" stroke="#64748B" stroke-width="1.5"/><line x1="222" y1="128" x2="224" y2="118" stroke="#64748B" stroke-width="1.5"/>
+          <circle cx="198" cy="135" r="1.8" fill="#22C55E"/><circle cx="205" cy="135" r="1.8" fill="#22C55E"/>
+          <text x="216" y="138" text-anchor="middle" fill="#CBD5E1" font-family="JetBrains Mono, monospace" font-size="6.5">WIFI</text>
+          <rect x="186" y="170" width="44" height="28" rx="4" fill="#24303C" stroke="#94A3B8" stroke-width="1.5"/>
+          <text x="208" y="188" text-anchor="middle" fill="#F8FAFC" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700">HUB</text>
+          <circle cx="224" cy="176" r="2" fill="#22C55E"/>
+
+          <!-- Garage met EV & laadpaal -->
+          <rect x="250" y="124" width="170" height="82" fill="#141B22" stroke="#475666" stroke-width="2"/>
+          <rect x="246" y="118" width="178" height="8" fill="#1F2933" stroke="#475666" stroke-width="1.5"/>
+          <text x="258" y="139" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="8.5">GARAGE · CLOUD</text>
+          <circle id="svg-cloud-glow" cx="374" cy="160" r="46" fill="url(#h-glow)" opacity="0" style="transition:opacity 0.3s ease;"/>
+          <line x1="374" y1="126" x2="374" y2="142" stroke="#64748B" stroke-width="1.5"/>
+          <path d="M366 142 H382 L385 148 H363 Z" fill="#94A3B8"/>
+          <circle id="svg-cloud-bulb" cx="374" cy="151" r="4" fill="#334155" style="transition:fill 0.2s ease;"/>
+          <g id="svg-ev-glow" opacity="0" style="transition:opacity 0.3s ease;"><circle cx="408" cy="172" r="24" fill="url(#h-glow-green)"/></g>
+          <rect id="svg-ev-box" x="401" y="158" width="14" height="28" rx="3" fill="#1E293B" stroke="#64748B" stroke-width="1.5"/>
+          <path id="svg-ev-bolt" d="M409 162 L404 171 H408 L406 180 L412 169 H408 Z" fill="#475569" style="transition:fill 0.2s ease;"/>
+          <path d="M272 198 L276 184 Q282 174 300 172 L338 172 Q354 174 364 184 L378 188 Q383 190 381 198 Z" fill="#CBD5E1"/>
+          <path d="M290 184 L298 176 H316 V184 Z M320 176 H336 Q346 178 352 184 H320 Z" fill="#1E293B"/>
+          <circle cx="292" cy="199" r="8" fill="#0B0F14" stroke="#64748B" stroke-width="2"/><circle cx="358" cy="199" r="8" fill="#0B0F14" stroke="#64748B" stroke-width="2"/>
+          <rect x="300" y="188" width="40" height="5" rx="2" fill="#0B0F14"/>
+          <rect id="svg-ev-soc" x="301" y="189" width="12" height="3" rx="1" fill="#22C55E" style="transition:width 0.8s ease;"/>
+          <path id="svg-ev-cable" d="M408 186 Q404 204 381 192" stroke="#64748B" stroke-width="2.2" fill="none"/>
 
           <!-- Signaallijnen -->
-          <line id="svg-zigbee-line" x1="212" y1="168" x2="140" y2="115" stroke="#2DD4BF" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.35"/>
-          <line id="svg-cloud-line" x1="248" y1="168" x2="320" y2="115" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="4 3" opacity="0.35"/>
+          <path id="svg-zigbee-line" d="M186 182 Q150 160 108 130" stroke="#2DD4BF" stroke-width="1.8" stroke-dasharray="4 3" fill="none" opacity="0.35"/>
+          <path id="svg-cloud-line" d="M208 170 V142 M224 120 Q300 40 372 44 M410 46 Q430 100 378 146" stroke="#60A5FA" stroke-width="1.8" stroke-dasharray="4 3" fill="none" opacity="0.35"/>
         </svg>
 
         <p id="demo-explain" style="font-size:0.79rem;color:#CBD5E1;margin-top:0.65rem;min-height:2.4em;">
@@ -150,7 +208,7 @@
   </main>
 
   <footer class="site-footer">
-    MBO College Westpoort · Smarthome Builder · Interactief Onderwijsmateriaal op GitHub
+    MBO College Westpoort · Smarthome Builder · Interactief Onderwijsmateriaal op GitHub · <a href="./embed.html" style="text-decoration:underline;">Docenten: ELO Insluitcode</a>
   </footer>
 
   <script src="./js/core.js"></script>
