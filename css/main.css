@@ -1261,13 +1261,78 @@ code, .mono {
   }
 }
 
-/* Embedded LMS / Iframe Mode (?embed=1 or inside iframe) */
+/* Embedded LMS / Iframe Mode (?embed=1 or automatically inside any iframe) */
+body.is-embedded .topbar-inner {
+  padding: 0.42rem 0.85rem;
+  gap: 0.45rem;
+  flex-wrap: nowrap;
+}
+
+body.is-embedded .brand-logo-img {
+  width: 30px;
+  height: 30px;
+}
+
+body.is-embedded .brand-link {
+  font-size: 0.92rem;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+body.is-embedded .brand-sub {
+  display: none;
+}
+
+body.is-embedded .game-nav-strip {
+  gap: 0.14rem;
+  scrollbar-width: none;
+}
+
+body.is-embedded .game-nav-strip::-webkit-scrollbar {
+  display: none;
+}
+
+body.is-embedded .nav-step {
+  padding: 0.26rem 0.38rem;
+  font-size: 0.71rem;
+  gap: 0.22rem;
+}
+
+body.is-embedded .xp-readout {
+  padding: 0.26rem 0.52rem;
+  font-size: 0.73rem;
+  gap: 0.32rem;
+  white-space: nowrap;
+}
+
 body.is-embedded .container {
-  padding: 0.9rem 0.9rem 1.25rem;
+  padding: 0.75rem 0.9rem 1rem;
+}
+
+body.is-embedded .game-header {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.65rem;
+  gap: 0.65rem;
+}
+
+body.is-embedded .game-header h1 {
+  font-size: 1.35rem;
+  margin-bottom: 0.2rem;
+}
+
+body.is-embedded .game-header p {
+  font-size: 0.85rem;
+  line-height: 1.42;
 }
 
 body.is-embedded .site-footer {
   display: none;
+}
+
+@media (max-width: 860px) {
+  body.is-embedded .topbar-inner {
+    flex-wrap: wrap;
+  }
 }
 
 /* ==========================================================================
