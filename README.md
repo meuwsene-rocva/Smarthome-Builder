@@ -1,12 +1,12 @@
 # <img src="./assets/mbo-college-westpoort.png" width="38" align="absmiddle" alt="MBO College Westpoort" /> Smarthome Builder — MBO College Westpoort
 
-**Smarthome Builder** is een reeks van **5 opbouwende interactieve HTML5-games (20 praktijkmissies)** voor studenten van **MBO College Westpoort**, waarmee zij stap voor stap ontdekken hoe smarthome-systemen werken — én waarom een groeiend smarthome in de praktijk zo verrassend complex wordt.
+**Smarthome Builder** is een reeks van **6 opbouwende interactieve HTML5-games (24 praktijkmissies)** voor studenten van **MBO College Westpoort**, waarmee zij stap voor stap ontdekken hoe smarthome-systemen werken — van losse sensor tot een compleet zelf ontworpen slim appartement, woonhuis, villa of mansion.
 
 Eén slimme lamp schakelen met een app is eenvoudig. Maar zodra tientallen sensoren, gewapend beton, batterijbeperkingen, booleaanse logica, tegenstrijdige regels, cloud-storingen én een 3×25A hoofdzekering samenkomen, begint het echte engineeringswerk.
 
 ---
 
-## 🎮 Het Leerpad: 5 Aparte Games in Oplopende Complexiteit
+## 🎮 Het Leerpad: 6 Aparte Games van Slimme Kamer tot Eigen Droomhuis
 
 Elke game heeft een eigen interactieve simulatie-engine en bouwt inhoudelijk voort op de vorige laag:
 
@@ -17,6 +17,7 @@ Elke game heeft een eigen interactieve simulatie-engine en bouwt inhoudelijk voo
 | **03** | **Logica Lab: Triggers, Condities & Timers** | [`games/logica.html`](./games/logica.html) | Verschil tussen *Trigger* (gebeurtenis) en *Conditie* (toestand), **EN / OF / NIET**-poorten, de beruchte *"stilzitten op de bank"*-bug, huisdierfilters, inloopvertraging en **hysterese** tegen klapperende motoren. |
 | **04** | **Bug Jager: Chaos in het Smarthome** | [`games/debugger.html`](./games/debugger.html) | Live **MQTT / Event-Bus** analyse: oneindige feedback-loops (*disco-lamp*), vechtende klimaatregels zonder *deadband*, *"slimme lamp achter een domme wandschakelaar"* en **Local-First** vs. Cloud-afhankelijkheid. |
 | **05** | **Meesterproef: De 3×25A Energie Architect** | [`games/energie.html`](./games/energie.html) | **Home Energy Management (HEMS)**, hoofdzekering bewaken (`1×35A` / `3×25A`), **P1 Dynamic Load Balancing**, dynamische & negatieve stroomprijzen, thuisbatterij, warmtepomp-buffer en **Fail-Safe (`Safe Current`)** ontwerp bij P1-signaaluitval. |
+| **06** | **Ontwerpstudio: Kies Je Woning & Maak Alles Smart** | [`games/ontwerpstudio.html`](./games/ontwerpstudio.html) | **Vrije Smarthome Ontwerpstudio**: kies een **Stads-Appartement**, **Eengezinswoning**, **Vrijstaande Villa** of **Luxe Mansion**, richt elke kamer slim in met **26+ apparaten**, schakel tussen klantbudget en **Vrije Sandbox**, en test live scènes + exporteer een stuklijst. |
 
 ---
 
@@ -69,11 +70,13 @@ Smarthome-Builder/
 │   ├── game3-scenes.js         # Game 03: Live geanimeerde SVG-scènes voor alle 20 praktijkscenario's
 │   ├── game3-logica.js         # Game 03: Booleaanse logica, timers & hysterese stress-tester
 │   ├── game4-debugger.js       # Game 04: Live Event-Bus & 4 storingsvisualisaties
-│   └── game5-energie.js        # Game 05: HEMS energiestroom-diagram, P1 load-balancing & fail-safe
+│   ├── game5-energie.js        # Game 05: HEMS energiestroom-diagram, P1 load-balancing & fail-safe
+│   └── game6-ontwerpstudio.js  # Game 06: Eigen Smarthome Ontwerpstudio (Appartement t/m Mansion)
 └── games/
     ├── sensoren.html           # Game 01
     ├── protocollen.html        # Game 02
     ├── logica.html             # Game 03
     ├── debugger.html           # Game 04
-    └── energie.html            # Game 05
+    ├── energie.html            # Game 05
+    └── ontwerpstudio.html      # Game 06
 ```

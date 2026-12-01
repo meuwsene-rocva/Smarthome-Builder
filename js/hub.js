@@ -76,6 +76,18 @@
         <path d="M36 30 Q60 26 66 40" stroke="#FBBF24" stroke-width="2" stroke-dasharray="4 3" fill="none" class="t-flow"/>
         <path d="M36 80 H58" stroke="#22C55E" stroke-width="2" stroke-dasharray="4 3" fill="none" class="t-flow"/>
         <text x="58" y="96" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="9">3×25A</text>
+      </svg>`,
+    ontwerpstudio: `
+      <svg viewBox="0 0 112 112" class="tile-svg" aria-hidden="true">
+        <rect x="14" y="20" width="84" height="62" rx="4" fill="#101820" stroke="#2DD4BF" stroke-width="1.8"/>
+        <line x1="50" y1="20" x2="50" y2="82" stroke="#2DD4BF" stroke-width="1.4" opacity="0.7"/>
+        <line x1="14" y1="52" x2="98" y2="52" stroke="#2DD4BF" stroke-width="1.4" opacity="0.7"/>
+        <circle cx="32" cy="36" r="6" fill="#FBBF24" opacity="0.85" class="t-glow"/>
+        <circle cx="74" cy="36" r="5" fill="#22C55E" class="t-blink"/>
+        <rect x="24" y="61" width="16" height="11" rx="2" fill="#E50124"/>
+        <path d="M62 68 Q74 58 86 68" stroke="#60A5FA" stroke-width="2" fill="none" class="t-wave"/>
+        <path d="M32 66 L32 36 L74 36" stroke="#2DD4BF" stroke-width="1.5" stroke-dasharray="3 2" fill="none" class="t-flow"/>
+        <text x="20" y="98" fill="#8A99A8" font-family="JetBrains Mono, monospace" font-size="8.5">EIGEN HUIS</text>
       </svg>`
   };
 
@@ -241,13 +253,16 @@
         `<span class="mission-pip ${gState.completedLevels.includes(i) ? 'done' : ''}" title="Missie ${i + 1}${gState.completedLevels.includes(i) ? ' voltooid' : ''}"></span>`
       ).join('');
 
-      const meterHtml = [1, 2, 3, 4, 5].map((n) =>
-        `<span class="cx-bar ${n <= gi + 1 ? 'on' : ''}" style="height:${4 + n * 2.4}px"></span>`
-      ).join('');
+      const totalGames = SHCore.GAMES_META.length;
+      const meterHtml = Array.from({ length: totalGames }, (_, idx) => {
+        const n = idx + 1;
+        return `<span class="cx-bar ${n <= gi + 1 ? 'on' : ''}" style="height:${4 + n * 2.1}px"></span>`;
+      }).join('');
+      const embedQs = window.location.search.includes('embed=1') ? '?embed=1' : '';
 
       return `
         <article class="game-row-card ${isComplete ? 'completed' : ''} ${isNext ? 'is-next' : ''}" id="card-game-${g.id}">
-          <a href="./${g.file}" class="game-tile" aria-label="Open Game ${g.num}: ${g.shortTitle}" tabindex="-1">
+          <a href="./${g.file}${embedQs}" class="game-tile" aria-label="Open Game ${g.num}: ${g.shortTitle}" tabindex="-1">
             ${GAME_TILES[g.id] || ''}
             <span class="game-tile-num">${g.num}</span>
             ${isComplete ? '<span class="game-tile-done" aria-hidden="true">✓</span>' : ''}
@@ -256,7 +271,7 @@
           <div>
             <div class="game-card-meta">
               <span class="complexity-tag">${g.complexity}</span>
-              <span class="cx-meter" title="Complexiteit ${gi + 1} van 5" aria-label="Complexiteit ${gi + 1} van 5">${meterHtml}</span>
+              <span class="cx-meter" title="Complexiteit ${gi + 1} van ${totalGames}" aria-label="Complexiteit ${gi + 1} van ${totalGames}">${meterHtml}</span>
               <span class="mono" style="font-size:0.75rem;color:var(--ink-muted);">⚡ ${gameXp}/${maxGameXp} XP</span>
             </div>
             <h3>${g.title}</h3>
@@ -267,7 +282,7 @@
           <div class="game-card-right">
             <div class="star-display" aria-label="${gState.stars} van 3 sterren">${starsHtml}</div>
             <div class="mission-pips" aria-label="${completedCount} van ${g.totalLevels} missies">${pipsHtml}<span class="mono">${completedCount}/${g.totalLevels}</span></div>
-            <a href="./${g.file}${window.location.search.includes('embed=1') ? '?embed=1' : ''}" class="btn ${isComplete ? '' : 'btn-primary'}" id="play-btn-${g.id}">
+            <a href="./${g.file}${embedQs}" class="btn ${isComplete ? '' : 'btn-primary'}" id="play-btn-${g.id}">
               ${completedCount > 0 && !isComplete ? 'Verder spelen →' : (isComplete ? 'Opnieuw spelen' : 'Start Game →')}
             </a>
           </div>
@@ -308,7 +323,9 @@
       const st = SHCore.getState();
       const student = st.studentName || 'Naamloze Student (vul je naam + klas in)';
       const done = SHCore.getTotalCompletedLevels();
+      const maxLvls = SHCore.getMaxLevels();
       const stars = SHCore.getTotalStars();
+      const maxStars = SHCore.getMaxStars();
       const totalXp = SHCore.getTotalXp();
       const verifyCode = SHCore.getVerificationCode();
       const dateStr = new Date().toLocaleDateString('nl-NL', { day: '2-digit', month: 'long', year: 'numeric' });
@@ -345,9 +362,9 @@
             <div class="cert-name">${safeName}</div>
             <p class="cert-intro">de rang <strong>${SHCore.getRankTitle()}</strong> heeft behaald in de interactieve smarthome-leerlijn.</p>
             <div class="cert-stats">
-              <div><span class="cert-stat-val">${done}<small>/20</small></span><span class="cert-stat-lbl">Missies</span></div>
+              <div><span class="cert-stat-val">${done}<small>/${maxLvls}</small></span><span class="cert-stat-lbl">Missies</span></div>
               <div><span class="cert-stat-val">${totalXp}</span><span class="cert-stat-lbl">XP Score</span></div>
-              <div><span class="cert-stat-val">${stars}<small>/15</small></span><span class="cert-stat-lbl">Sterren</span></div>
+              <div><span class="cert-stat-val">${stars}<small>/${maxStars}</small></span><span class="cert-stat-lbl">Sterren</span></div>
             </div>
             <table class="cert-table">
               <thead><tr><th>Game</th><th>Missies</th><th>XP</th><th>Sterren</th></tr></thead>
@@ -359,9 +376,9 @@
             </div>
           </div>
         `,
-        lessonHtml: done >= 20
-          ? 'Gefeliciteerd! Je hebt alle 5 smarthome-lagen volledig doorgrond: van basis I/O en RF-mesh tot booleaanse logica, race-condition debugging en 3×25A energie-architectuur.'
-          : 'Tip voor inleveren bij je docent: voltooi alle 20 missies zonder hints voor maximale XP en de rang "Meester Smarthome Architect", en sla dit bewijs op als PDF.',
+        lessonHtml: done >= maxLvls
+          ? 'Gefeliciteerd! Je hebt alle 6 smarthome-games volledig voltooid: van sensoren, RF-mesh, logica, debugging en 3×25A energiebeheer tot het volledig ontwerpen van vier eigen slimme woningen.'
+          : `Tip voor inleveren bij je docent: voltooi alle ${maxLvls} missies zonder hints voor maximale XP en de rang "Meester Smarthome Architect", en sla dit bewijs op als PDF.`,
         nextLabel: '🖨️ Afdrukken / PDF',
         onNext: () => window.print()
       });

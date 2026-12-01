@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game 06: Eigen Smarthome Ontwerpstudio — Smarthome Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
+  <link rel="icon" type="image/png" href="../assets/favicon.png" />
+  <link rel="stylesheet" href="../css/main.css" />
+  <style>
+    /* Game 06 specifieke stijlen: Woningkiezer, Blauwdruk & Apparatuur-Catalogus */
+    .property-picker {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0.65rem;
+      margin-bottom: 1.15rem;
+    }
+    @media (max-width: 920px) {
+      .property-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 480px) {
+      .property-picker { grid-template-columns: 1fr; }
+    }
+    .prop-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.22rem;
+      padding: 0.72rem 0.85rem;
+      background: var(--bg-module);
+      border: 1.5px solid var(--line-strong);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      text-align: left;
+      box-shadow: var(--shadow-module);
+      transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
+    }
+    .prop-card:hover {
+      border-color: var(--ink-secondary);
+      transform: translateY(-1px);
+    }
+    .prop-card.active {
+      border-color: var(--accent-orange);
+      background: #FFFDFB;
+      box-shadow: 0 0 0 2px rgba(229, 1, 36, 0.14), var(--shadow-module);
+    }
+    .prop-card-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+    }
+    .prop-card-icon {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+    .prop-card-badge {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 0.12rem 0.42rem;
+      border-radius: 99px;
+      background: var(--bg-well);
+      color: var(--ink-secondary);
+    }
+    .prop-card.completed .prop-card-badge {
+      background: var(--signal-green-soft);
+      color: var(--signal-green);
+    }
+    .prop-card-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--ink-primary);
+    }
+    .prop-card-meta {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--ink-muted);
+    }
+
+    .studio-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.45rem;
+      padding: 0.65rem 1rem 0.25rem;
+    }
+    @media (max-width: 720px) {
+      .studio-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .studio-kpi {
+      background: #10161D;
+      border: 1px solid #263240;
+      border-radius: 8px;
+      padding: 0.45rem 0.55rem;
+    }
+    .studio-kpi-lbl {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.63rem;
+      color: #94A3B8;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+    .studio-kpi-val {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #F8FAFC;
+      margin-top: 0.1rem;
+    }
+    .studio-kpi-bar {
+      height: 4px;
+      background: #1E293B;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-top: 0.28rem;
+    }
+    .studio-kpi-fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 0.25s ease, background 0.2s ease;
+    }
+
+    .g6-plan-wrap {
+      padding: 0.55rem 1rem 0.65rem;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    #g6-blueprint-svg {
+      display: block;
+      width: 100%;
+      min-width: 520px;
+      height: auto;
+      background: #0D131A;
+      border: 1px solid #2A3644;
+      border-radius: 10px;
+      user-select: none;
+    }
+    #g6-blueprint-svg .g6-room-group {
+      cursor: pointer;
+    }
+    #g6-blueprint-svg .g6-room-rect {
+      transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.15s ease;
+    }
+    #g6-blueprint-svg .g6-room-group:hover .g6-room-rect {
+      fill: #1A2532;
+    }
+    @keyframes g6Dash {
+      to { stroke-dashoffset: -18; }
+    }
+    @keyframes g6Pulse {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+    #g6-blueprint-svg .g6-mesh-line {
+      stroke-dasharray: 5 4;
+      animation: g6Dash 0.9s linear infinite;
+    }
+    #g6-blueprint-svg .g6-pulse {
+      animation: g6Pulse 1.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #g6-blueprint-svg .g6-mesh-line,
+      #g6-blueprint-svg .g6-pulse { animation: none !important; }
+    }
+
+    .room-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.38rem;
+      margin-bottom: 0.65rem;
+    }
+    .room-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 0.34rem 0.62rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .room-pill:hover {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+    }
+    .room-pill.active {
+      background: var(--bg-chassis);
+      border-color: var(--bg-chassis);
+      color: #F8FAFC;
+    }
+    .room-pill .rp-count {
+      display: inline-block;
+      margin-left: 0.28rem;
+      padding: 0.04rem 0.34rem;
+      border-radius: 99px;
+      font-size: 0.65rem;
+      background: rgba(148, 163, 184, 0.22);
+    }
+    .room-pill.active .rp-count {
+      background: #2DD4BF;
+      color: #062825;
+      font-weight: 700;
+    }
+
+    .installed-box {
+      background: var(--bg-well);
+      border: 1px solid var(--line-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.7rem;
+      margin-bottom: 0.75rem;
+    }
+    .installed-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.35rem;
+    }
+    .inst-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.24rem 0.5rem;
+      border-radius: 99px;
+      background: var(--bg-module);
+      border: 1px solid var(--line-strong);
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .inst-chip:hover {
+      border-color: var(--signal-red);
+      background: var(--signal-red-soft);
+    }
+    .inst-chip .ic-x {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--signal-red);
+      margin-left: 0.1rem;
+    }
+
+    .cat-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.32rem;
+      margin-bottom: 0.6rem;
+    }
+    .cat-tab {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 0.3rem 0.54rem;
+      border-radius: 99px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--ink-secondary);
+      cursor: pointer;
+    }
+    .cat-tab:hover { border-color: var(--ink-secondary); }
+    .cat-tab.active {
+      background: var(--accent-orange);
+      border-color: var(--accent-orange);
+      color: #FFFFFF;
+    }
+
+    .equip-list {
+      display: grid;
+      gap: 0.48rem;
+      max-height: 375px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+    .equip-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.58rem 0.7rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-module);
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .equip-card:hover {
+      border-color: var(--ink-secondary);
+    }
+    .equip-card.installed {
+      border-color: var(--signal-teal);
+      background: #F4FBF9;
+    }
+    .equip-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.58rem;
+      min-width: 0;
+    }
+    .equip-icon {
+      font-size: 1.28rem;
+      line-height: 1.15;
+      flex-shrink: 0;
+      margin-top: 0.08rem;
+    }
+    .equip-title {
+      font-weight: 700;
+      font-size: 0.84rem;
+      color: var(--ink-primary);
+      line-height: 1.25;
+    }
+    .equip-sub {
+      font-size: 0.74rem;
+      color: var(--ink-secondary);
+      line-height: 1.35;
+      margin-top: 0.12rem;
+    }
+    .equip-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem;
+      margin-top: 0.25rem;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+    }
+    .eq-proto {
+      padding: 0.08rem 0.38rem;
+      border-radius: 4px;
+      background: var(--bg-well);
+      color: var(--ink-secondary);
+      font-weight: 600;
+    }
+    .eq-price {
+      padding: 0.08rem 0.38rem;
+      border-radius: 4px;
+      background: var(--signal-amber-soft);
+      color: #92400E;
+      font-weight: 700;
+    }
+    .eq-kw {
+      padding: 0.08rem 0.38rem;
+      border-radius: 4px;
+      background: #E2E8F0;
+      color: #334155;
+    }
+    .eq-kw.gen {
+      background: var(--signal-green-soft);
+      color: var(--signal-green);
+      font-weight: 700;
+    }
+    .equip-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.4rem 0.62rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--line-strong);
+      background: var(--bg-surface);
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+    .equip-btn:hover {
+      border-color: var(--ink-primary);
+      background: var(--bg-well);
+    }
+    .equip-card.installed .equip-btn {
+      background: var(--signal-teal);
+      border-color: var(--signal-teal);
+      color: #FFFFFF;
+    }
+
+    .sandbox-mode-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.42rem 0.72rem;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--line-strong);
+      background: var(--bg-module);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+    .sandbox-mode-toggle.on {
+      border-color: var(--signal-teal);
+      background: var(--signal-teal-soft);
+      color: #0F514C;
+    }
+
+    .diag-list {
+      display: grid;
+      gap: 0.38rem;
+      font-size: 0.8rem;
+    }
+    .diag-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.48rem;
+      padding: 0.42rem 0.6rem;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      border: 1px solid var(--line-subtle);
+      color: var(--ink-primary);
+    }
+    .diag-row.ok { border-left: 3px solid var(--signal-green-bright); }
+    .diag-row.warn { border-left: 3px solid var(--signal-amber); background: #FFFBEB; }
+    .diag-row.err { border-left: 3px solid var(--signal-red-bright); background: #FEF2F2; }
+  </style>
+</head>
+<body>
+  <div id="topbar-host"></div>
+
+  <main class="container">
+    <div class="game-header">
+      <div class="game-header-left">
+        <span class="level-kicker">Game 06 · Niveau 6: Vrije Smarthome Ontwerpstudio &amp; Eindopdracht</span>
+        <h1>Kies Je Eigen Woning &amp; Maak Alles Smart</h1>
+        <p>Kies een <strong>Stads-Appartement</strong>, <strong>Eengezinswoning</strong>, <strong>Vrijstaande Villa</strong> of <strong>Luxe Mansion</strong>. Klik op een ruimte in de plattegrond, plaats allerlei slimme apparatuur en test je huis live met scènes!</p>
+      </div>
+      <div style="display:flex;gap:0.55rem;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="sandbox-mode-toggle" id="btn-sandbox-mode" title="Schakel tussen klantbudget en onbeperkt vrij bouwen">
+          <span id="sandbox-mode-label">💰 Klantbudget Actief</span>
+        </button>
+        <button type="button" class="btn" id="btn-report-g6">📋 Stuklijst</button>
+        <button type="button" class="btn" id="btn-theory-g6">📖 Spiekbriefje</button>
+      </div>
+    </div>
+
+    <!-- Visuele Woningkiezer (Appartement, Eengezinswoning, Villa, Mansion) -->
+    <section aria-label="Kies een woningtype" class="property-picker" id="g6-property-picker"></section>
+
+    <div class="workbench">
+      <!-- Linkerkolom: Live Interactieve Blauwdruk, Scores, Scène-Simulator & Diagnose -->
+      <div>
+        <div class="chassis-stage">
+          <div class="chassis-bar">
+            <span class="status-led">
+              <span class="led-dot green" id="g6-main-led"></span>
+              <span id="g6-prop-header">WONING 01 · APPARTEMENT</span>
+            </span>
+            <span id="g6-power-header" style="color:#FBBF24;">PIEK: 0.5 / 8.0 kW</span>
+          </div>
+
+          <div class="studio-kpi-strip" id="g6-kpis"></div>
+
+          <div class="g6-plan-wrap">
+            <svg id="g6-blueprint-svg" viewBox="0 0 620 360" role="img" aria-label="Interactieve plattegrond van je gekozen smarthome. Klik op een kamer om apparatuur te plaatsen."></svg>
+          </div>
+
+          <div class="sandbox-bar" id="g6-scene-bar">
+            <span style="color:#94A3B8;">Test live scène:</span>
+            <button type="button" class="sandbox-chip active" data-scene="morning">🌅 Ochtend</button>
+            <button type="button" class="sandbox-chip" data-scene="away">🚶 Niemand Thuis</button>
+            <button type="button" class="sandbox-chip" data-scene="evening">🎬 Avondspits (18:30)</button>
+            <button type="button" class="sandbox-chip" data-scene="emergency">🚨 Storm + Lekkage + Cloud Uit</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:1rem;">
+          <div class="panel-header">
+            <span class="panel-title">🔍 Live Systeem-Diagnose &amp; Scène-Gedrag</span>
+            <span class="mono" style="font-size:0.73rem;color:var(--ink-muted);" id="g6-device-counter">0 apparaten geplaatst</span>
+          </div>
+          <div class="panel-body" style="padding:0.85rem;">
+            <div class="diag-list" id="g6-diagnostics"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rechterkolom: Kamer-Inrichting & 26 Slimme Apparaten Catalogus -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">🛠️ Ruimte Slim Inrichten</span>
+          <div style="display:flex;gap:0.4rem;">
+            <button type="button" class="btn btn-sm" id="btn-starter-g6" title="Plaats een slim basispakket als startpunt">✨ Basispakket</button>
+            <button type="button" class="btn btn-sm" id="btn-hint-g6">💡 Hint</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="mission-box" style="margin-bottom:0.75rem;">
+            <div class="mission-label" id="g6-mission-kicker">WOONWENS</div>
+            <div class="mission-text" id="g6-mission-desc"></div>
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+            <span class="mono" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--ink-muted);">
+              1. Kies een kamer (of klik op de plattegrond):
+            </span>
+            <button type="button" class="btn btn-sm" id="btn-clear-room-g6" style="padding:0.18rem 0.5rem;font-size:0.7rem;">Kamer leegmaken</button>
+          </div>
+          <div class="room-pills" id="g6-room-pills"></div>
+
+          <div class="installed-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span class="mono" style="font-size:0.71rem;font-weight:700;color:var(--ink-secondary);" id="g6-active-room-label">GEPLAATST IN DEZE RUIMTE:</span>
+              <span class="mono" style="font-size:0.69rem;color:var(--ink-muted);">klik op chip om te verwijderen</span>
+            </div>
+            <div class="installed-chips" id="g6-installed-chips"></div>
+          </div>
+
+          <div class="mono" style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--ink-muted);margin-bottom:0.38rem;">
+            2. Kies apparatuur om in deze ruimte te plaatsen:
+          </div>
+          <div class="cat-tabs" id="g6-cat-tabs"></div>
+          <div class="equip-list" id="g6-equip-list"></div>
+
+          <div style="display:flex;gap:0.6rem;flex-wrap:wrap;margin-top:0.95rem;">
+            <button type="button" class="btn btn-primary" id="btn-certify-g6" style="flex:1;">
+              ✓ Test &amp; Certificeer Mijn Smarthome
+            </button>
+            <button type="button" class="btn" id="btn-reset-g6" title="Maak deze hele woning weer leeg">Reset Woning</button>
+          </div>
+
+          <div class="feedback-banner" id="g6-feedback"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    Game 06 van 06 · Smarthome Builder · <a href="../index.html" style="text-decoration:underline;">Terug naar Leerpad &amp; Eindcertificaat →</a>
+  </footer>
+
+  <script src="../js/core.js" defer></script>
+  <script src="../js/game6-ontwerpstudio.js" defer></script>
+</body>
+</html>

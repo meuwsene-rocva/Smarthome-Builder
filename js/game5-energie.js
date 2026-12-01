@@ -967,11 +967,11 @@
       title: isLast ? '🎓 Meesterproef Voltooid!' : 'Energie-Architectuur Goedgekeurd!',
       bodyHtml: `<p>Eindstand om 08:00 uur: <strong>Auto ${Math.round(stateAcc.evSoc)}%</strong> · <strong>Kamer ${stateAcc.roomTemp.toFixed(1)} °C</strong> · <strong>Totale kosten €${stateAcc.cost.toFixed(2)}</strong> (limiet €${day.maxAllowedCost.toFixed(2)}) zonder overbelasting op de ${day.breakerMaxKw} kW aansluiting.</p>`,
       lessonHtml: day.lesson,
-      nextLabel: isLast ? '🏆 Bekijk Leerpad & Certificaat →' : `Volgend Scenario (Dag ${currentDayIdx + 2}) →`,
+      nextLabel: isLast ? '🏡 Door naar Game 06: Eigen Smarthome Ontwerpstudio →' : `Volgend Scenario (Dag ${currentDayIdx + 2}) →`,
       onNext: () => {
         if (isLast) {
           const qs = document.body.classList.contains('is-embedded') ? '?embed=1' : '';
-          window.location.href = `../index.html${qs}`;
+          window.location.href = `./ontwerpstudio.html${qs}`;
         } else {
           currentDayIdx++;
           hintUsedThisLevel = false;

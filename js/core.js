@@ -62,6 +62,17 @@
       totalLevels: 4,
       description: 'Voorkom dat om 18:00 de hoofdzekering klapt! Regisseer zonnepanelen, warmtepomp, EV-laadpaal, thuisbatterij en dynamische stroomprijzen via de P1-meter.',
       concepts: ['Dynamic Load Balancing (P1)', 'Hoofdzekering & Piekbelasting', 'Zelfconsumptie & Thuisbatterij', 'Fail-safe Prioriteiten']
+    },
+    {
+      id: 'ontwerpstudio',
+      num: '06',
+      shortTitle: 'Eigen Huis',
+      title: 'Ontwerpstudio: Kies Je Woning & Maak Alles Smart',
+      complexity: 'Niveau 6 · Vrije Ontwerpstudio',
+      file: 'games/ontwerpstudio.html',
+      totalLevels: 4,
+      description: 'Kies een Stads-Appartement, Eengezinswoning, Vrijstaande Villa of Luxe Mansion en richt elke kamer zelf slim in met verlichting, klimaat, beveiliging, mesh, audio en energie!',
+      concepts: ['Appartement t/m Mansion', '26+ Slimme Apparaten', 'Live Scène-Simulator', 'Vrije Sandbox & Budget']
     }
   ];
 
@@ -237,9 +248,14 @@
     return GAMES_META.reduce((sum, g) => sum + g.totalLevels, 0);
   }
 
+  function getMaxStars() {
+    return GAMES_META.length * 3;
+  }
+
   function getRankTitle() {
     const done = getTotalCompletedLevels();
-    if (done >= 20) return 'Meester Smarthome Architect';
+    if (done >= 24) return 'Meester Smarthome Architect';
+    if (done >= 20) return 'Hoofd Domotica Architect';
     if (done >= 15) return 'Senior Domotica Engineer';
     if (done >= 10) return 'Systeem Integrator';
     if (done >= 5) return 'Netwerk & Sensor Monteur';
@@ -538,7 +554,7 @@
               <span id="topbar-xp-val">${getTotalXp()} XP</span>
               <span style="opacity:0.35">|</span>
               <span class="xp-stars">★</span>
-              <span id="topbar-stars-val">${getTotalStars()}/15</span>
+              <span id="topbar-stars-val">${getTotalStars()}/${getMaxStars()}</span>
               <span style="opacity:0.35">|</span>
               <span id="topbar-levels-val">${getTotalCompletedLevels()}/${getMaxLevels()}</span>
             </div>
@@ -592,7 +608,7 @@
     const starsEl = document.getElementById('topbar-stars-val');
     const levelsEl = document.getElementById('topbar-levels-val');
     if (xpEl) xpEl.textContent = `${getTotalXp()} XP`;
-    if (starsEl) starsEl.textContent = `${getTotalStars()}/15`;
+    if (starsEl) starsEl.textContent = `${getTotalStars()}/${getMaxStars()}`;
     if (levelsEl) levelsEl.textContent = `${getTotalCompletedLevels()}/${getMaxLevels()}`;
   }
 
@@ -701,6 +717,7 @@
     setStudentName,
     resetAllProgress,
     getTotalStars,
+    getMaxStars,
     getTotalXp,
     getGameXp,
     getVerificationCode,
