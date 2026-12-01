@@ -135,27 +135,29 @@ code, .mono {
 .topbar-inner {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 0.65rem 1.15rem;
+  padding: 0.55rem 1rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.65rem;
-  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
 }
 
 .brand-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 0.94rem;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .brand-logo-img {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 7px;
   object-fit: cover;
   display: block;
@@ -166,7 +168,7 @@ code, .mono {
 .brand-sub {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.64rem;
+  font-size: 0.61rem;
   font-weight: 500;
   color: var(--ink-muted);
   letter-spacing: 0.02em;
@@ -176,18 +178,19 @@ code, .mono {
 .game-nav-strip {
   display: flex;
   align-items: center;
-  gap: 0.22rem;
+  gap: 0.16rem;
   overflow-x: auto;
   padding: 0.15rem 0;
+  min-width: 0;
 }
 
 .nav-step {
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
-  padding: 0.35rem 0.55rem;
+  gap: 0.26rem;
+  padding: 0.32rem 0.46rem;
   border-radius: var(--radius-sm);
-  font-size: 0.79rem;
+  font-size: 0.76rem;
   font-weight: 600;
   color: var(--ink-secondary);
   border: 1px solid transparent;
@@ -207,7 +210,7 @@ code, .mono {
 
 .nav-step .step-num {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   opacity: 0.75;
 }
 
@@ -221,26 +224,41 @@ code, .mono {
 .topbar-controls {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.42rem;
+  flex-shrink: 0;
 }
 
 .xp-readout {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.36rem;
   background: var(--bg-well);
   border: 1px solid var(--line-subtle);
-  padding: 0.34rem 0.7rem;
+  padding: 0.3rem 0.56rem;
   border-radius: var(--radius-sm);
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   font-weight: 600;
   color: var(--ink-primary);
+  white-space: nowrap;
 }
 
 .xp-stars {
   color: var(--signal-amber);
   letter-spacing: 1px;
+}
+
+@media (max-width: 1180px) {
+  .topbar-inner {
+    flex-wrap: wrap;
+    row-gap: 0.38rem;
+  }
+  .game-nav-strip {
+    order: 3;
+    flex: 1 0 100%;
+    padding-top: 0.32rem;
+    border-top: 1px solid var(--line-subtle);
+  }
 }
 
 /* ==========================================================================
@@ -1264,17 +1282,17 @@ code, .mono {
 /* Embedded LMS / Iframe Mode (?embed=1 or automatically inside any iframe) */
 body.is-embedded .topbar-inner {
   padding: 0.42rem 0.85rem;
-  gap: 0.45rem;
+  gap: 0.42rem;
   flex-wrap: nowrap;
 }
 
 body.is-embedded .brand-logo-img {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 
 body.is-embedded .brand-link {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   gap: 0.45rem;
   white-space: nowrap;
 }
@@ -1284,24 +1302,20 @@ body.is-embedded .brand-sub {
 }
 
 body.is-embedded .game-nav-strip {
-  gap: 0.14rem;
-  scrollbar-width: none;
-}
-
-body.is-embedded .game-nav-strip::-webkit-scrollbar {
-  display: none;
+  gap: 0.12rem;
+  scrollbar-width: thin;
 }
 
 body.is-embedded .nav-step {
-  padding: 0.26rem 0.38rem;
+  padding: 0.24rem 0.35rem;
   font-size: 0.71rem;
-  gap: 0.22rem;
+  gap: 0.2rem;
 }
 
 body.is-embedded .xp-readout {
-  padding: 0.26rem 0.52rem;
-  font-size: 0.73rem;
-  gap: 0.32rem;
+  padding: 0.24rem 0.48rem;
+  font-size: 0.72rem;
+  gap: 0.3rem;
   white-space: nowrap;
 }
 
@@ -1329,9 +1343,16 @@ body.is-embedded .site-footer {
   display: none;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 960px) {
   body.is-embedded .topbar-inner {
     flex-wrap: wrap;
+    row-gap: 0.32rem;
+  }
+  body.is-embedded .game-nav-strip {
+    order: 3;
+    flex: 1 0 100%;
+    padding-top: 0.28rem;
+    border-top: 1px solid var(--line-subtle);
   }
 }
 

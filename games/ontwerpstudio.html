@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Game 06: Eigen Smarthome Ontwerpstudio — Smarthome Builder</title>
+  <title>Game 06: Eigen Smarthome Ontwerpstudio — MBO College Westpoort</title>
+  <meta name="description" content="Game 06 van Smarthome Builder (MBO College Westpoort): kies een appartement, eengezinswoning, villa of mansion en richt elke kamer slim in met 28 apparaten, live scènes en stuklijst." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" />
@@ -460,10 +461,12 @@
 
           <div class="sandbox-bar" id="g6-scene-bar">
             <span style="color:#94A3B8;">Test live scène:</span>
-            <button type="button" class="sandbox-chip active" data-scene="morning">🌅 Ochtend</button>
-            <button type="button" class="sandbox-chip" data-scene="away">🚶 Niemand Thuis</button>
-            <button type="button" class="sandbox-chip" data-scene="evening">🎬 Avondspits (18:30)</button>
-            <button type="button" class="sandbox-chip" data-scene="emergency">🚨 Storm + Lekkage + Cloud Uit</button>
+            <div class="sandbox-chips">
+              <button type="button" class="sandbox-chip active" data-scene="morning">🌅 Ochtend</button>
+              <button type="button" class="sandbox-chip" data-scene="away">🚶 Weg</button>
+              <button type="button" class="sandbox-chip" data-scene="evening">🎬 Avondspits</button>
+              <button type="button" class="sandbox-chip" data-scene="emergency" title="Noodtest: Storm + Waterlekkage + Internet/Cloud Uit">🚨 Noodtest</button>
+            </div>
           </div>
         </div>
 

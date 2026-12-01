@@ -119,7 +119,7 @@
           <div class="mission-box" style="margin-top:0.4rem;">
             <div class="mission-label">Tips</div>
             <ol class="embed-steps">
-              <li>Blokkeert je ELO <code>&lt;script&gt;</code>-tags? Zet dan <em>Automatische hoogte</em> uit; de iframe krijgt dan een vaste hoogte van 900 px.</li>
+              <li>Blokkeert je ELO <code>&lt;script&gt;</code>-tags? Zet dan <em>Automatische hoogte</em> uit; de iframe krijgt dan een vaste hoogte van 900–940 px.</li>
               <li>Voortgang wordt per browser opgeslagen. Laat studenten aan het eind het <strong>Voortgangsbewijs</strong> als PDF inleveren.</li>
               <li>De ⛶-knop rechtsboven opent de game schermvullend.</li>
             </ol>
@@ -151,8 +151,13 @@
         ? window.location.href.replace(/embed\.html.*$/, '')
         : PUBLIC_BASE;
 
-      const targets = [{ file: 'index.html', label: 'Volledig leerpad (alle 5 games)', tag: 'START' }]
-        .concat(SHCore.GAMES_META.map((g) => ({ file: g.file, label: `Game ${g.num}: ${g.shortTitle}`, tag: g.complexity.split('·')[0].trim() })));
+      const targets = [{ file: 'index.html', label: `Volledig leerpad (alle ${SHCore.GAMES_META.length} games)`, tag: 'START', height: 900 }]
+        .concat(SHCore.GAMES_META.map((g) => ({
+          file: g.file,
+          label: `Game ${g.num}: ${g.shortTitle}`,
+          tag: g.complexity.split('·')[0].trim(),
+          height: g.id === 'ontwerpstudio' ? 940 : (g.id === 'energie' ? 920 : 900)
+        })));
 
       let selected = targets[0].file;
       const choices = document.getElementById('embed-choices');
@@ -171,8 +176,9 @@
       function build() {
         const compact = compactEl.checked;
         const auto = autoEl.checked;
+        const target = targets.find((t) => t.file === selected) || targets[0];
         const publicUrl = base + selected + (compact ? '?embed=1' : '');
-        const iframe = `<iframe data-smarthome src="${publicUrl}" title="Smarthome Builder — MBO College Westpoort" style="width:100%;height:900px;border:0;border-radius:12px;" allow="fullscreen" loading="lazy"></iframe>`;
+        const iframe = `<iframe data-smarthome src="${publicUrl}" title="Smarthome Builder — MBO College Westpoort" style="width:100%;height:${target.height}px;border:0;border-radius:12px;" allow="fullscreen; clipboard-write" loading="lazy"></iframe>`;
         const script = `
 <script>
   window.addEventListener('message', function (e) {

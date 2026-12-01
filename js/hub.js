@@ -225,12 +225,18 @@
     document.getElementById('progress-pct-label').textContent = `${pct}%`;
     document.getElementById('progress-bar-fill').style.width = `${pct}%`;
 
-    // Update Hero Start CTA to point to first incomplete game
-    const nextGame = SHCore.GAMES_META.find((g) => (st.games[g.id]?.completedLevels.length || 0) < g.totalLevels) || SHCore.GAMES_META[0];
+    // Update Hero Start CTA to point to first incomplete game (keeping embed mode)
+    const embedQsHero = window.location.search.includes('embed=1') ? '?embed=1' : '';
+    const nextGame = SHCore.GAMES_META.find((g) => (st.games[g.id]?.completedLevels.length || 0) < g.totalLevels);
     const startBtn = document.getElementById('btn-start-journey');
     if (startBtn) {
-      startBtn.href = `./${nextGame.file}`;
-      startBtn.textContent = done === 0 ? 'Start bij Game 01 →' : `Verder met Game ${nextGame.num}: ${nextGame.shortTitle} →`;
+      if (!nextGame) {
+        startBtn.href = `./games/ontwerpstudio.html${embedQsHero}`;
+        startBtn.textContent = '🏡 Alle 6 games voltooid · Naar Ontwerpstudio →';
+      } else {
+        startBtn.href = `./${nextGame.file}${embedQsHero}`;
+        startBtn.textContent = done === 0 ? 'Start bij Game 01 →' : `Verder met Game ${nextGame.num}: ${nextGame.shortTitle} →`;
+      }
     }
 
     const listEl = document.getElementById('games-ladder-list');

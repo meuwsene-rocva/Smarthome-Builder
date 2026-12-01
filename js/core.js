@@ -11,6 +11,7 @@
     {
       id: 'sensoren',
       num: '01',
+      navTitle: 'Sensoren',
       shortTitle: 'Sensoren',
       title: 'De Slimme Kamer: Sensoren & Actuatoren',
       complexity: 'Niveau 1 · Basis I/O',
@@ -22,6 +23,7 @@
     {
       id: 'protocollen',
       num: '02',
+      navTitle: 'Mesh',
       shortTitle: 'Mesh & Signaal',
       title: 'Signaal & Mesh: De Protocollen-Puzzel',
       complexity: 'Niveau 2 · Netwerk & RF',
@@ -33,6 +35,7 @@
     {
       id: 'logica',
       num: '03',
+      navTitle: 'Logica',
       shortTitle: 'Logica Lab',
       title: 'Logica Lab: Triggers, Condities & Timers',
       complexity: 'Niveau 3 · Automatisering',
@@ -44,6 +47,7 @@
     {
       id: 'debugger',
       num: '04',
+      navTitle: 'Bug Jager',
       shortTitle: 'Bug Jager',
       title: 'Bug Jager: Chaos in het Smarthome',
       complexity: 'Niveau 4 · Systeemstoringen',
@@ -55,6 +59,7 @@
     {
       id: 'energie',
       num: '05',
+      navTitle: 'Energie',
       shortTitle: 'Energie Architect',
       title: 'Meesterproef: De 3×25A Energie Architect',
       complexity: 'Niveau 5 · Systeemintegratie',
@@ -66,6 +71,7 @@
     {
       id: 'ontwerpstudio',
       num: '06',
+      navTitle: 'Eigen Huis',
       shortTitle: 'Eigen Huis',
       title: 'Ontwerpstudio: Kies Je Woning & Maak Alles Smart',
       complexity: 'Niveau 6 · Vrije Ontwerpstudio',
@@ -425,7 +431,7 @@
     return 0;
   }
 
-  /* Universele toetsenbord-sneltoetsen voor alle 5 games (1-4 = missie, H = hint, Ctrl+Enter = testen) */
+  /* Universele toetsenbord-sneltoetsen voor alle 6 games (1-4 = missie, H = hint, Ctrl+Enter = testen) */
   function bindKeyboardShortcuts(handlers) {
     document.addEventListener('keydown', (e) => {
       const modal = document.getElementById('sh-global-modal');
@@ -522,9 +528,9 @@
       const isActive = g.id === activeGameId;
       const href = prefix + g.file + querySuffix;
       return `
-        <a href="${href}" class="nav-step ${isActive ? 'active' : ''}" id="nav-game-${g.id}">
+        <a href="${href}" class="nav-step ${isActive ? 'active' : ''}" id="nav-game-${g.id}" title="Game ${g.num}: ${g.title}">
           <span class="step-num">${g.num}</span>
-          <span>${g.shortTitle}</span>
+          <span>${g.navTitle || g.shortTitle}</span>
           ${isDone ? '<span class="step-done-dot" title="Voltooid"></span>' : ''}
         </a>
       `;
